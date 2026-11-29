@@ -44,8 +44,13 @@ jobs:
           node scripts/verify-traceability.mjs
       - name: Generate Android project
         run: npm run prebuild:android
-      - name: Android SDK
-        run: sdkmanager 'platforms;android-37.0' 'build-tools;37.0.0' 'build-tools;36.0.0' 'ndk;27.1.12297006' 'cmake;3.22.1'
+      - &android-sdk
+        name: Android SDK
+        run: |
+          set -euo pipefail
+          sdk_tools="$ANDROID_HOME/cmdline-tools/latest/bin"
+          "$sdk_tools/sdkmanager" 'platforms;android-37.0' 'build-tools;37.0.0' 'build-tools;36.0.0' 'ndk;27.1.12297006' 'cmake;3.22.1'
+          printf '%s\n' "$sdk_tools" "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
       - name: Kotlin tests and debug APK
         working-directory: android
         run: |
@@ -111,7 +116,7 @@ jobs:
           JS
       - run: npm ci
       - run: npm run prebuild:android
-      - run: sdkmanager 'platforms;android-37.0' 'build-tools;37.0.0' 'build-tools;36.0.0' 'ndk;27.1.12297006' 'cmake;3.22.1'
+      - *android-sdk
       - name: Build signed APK
         env:
           REMINDER_KEYSTORE_BASE64: ${{ secrets.REMINDER_KEYSTORE_BASE64 }}
