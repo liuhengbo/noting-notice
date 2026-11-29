@@ -5,7 +5,7 @@ import type { AlertSettings, ReminderMode } from '../../contracts/domain';
 import type { AlertDraft } from '../domain/alert-config';
 import { localFields } from '../domain/task-input';
 import { errorMessage, reminder, type AlarmToneOption } from './native';
-import { Heading, Hint, Panel, styles } from './ui';
+import { ChoiceChip, Heading, Hint, Panel, styles } from './ui';
 import { pickWallPart } from './wall-time-picker';
 
 type Choice = AlertDraft['vibrate'];
@@ -28,16 +28,14 @@ function Choices({
   return (
     <View style={styles.row}>
       {options.map(({ key, label }) => (
-        <Button
+        <ChoiceChip
           key={key}
-          mode={value === key ? 'contained-tonal' : 'outlined'}
-          contentStyle={styles.button}
+          label={label}
+          selected={value === key}
           accessibilityLabel={`${name} · ${label}`}
-          accessibilityState={{ selected: value === key }}
+          compact
           onPress={() => onChange(key)}
-        >
-          {value === key ? `✓ ${label}` : label}
-        </Button>
+        />
       ))}
     </View>
   );

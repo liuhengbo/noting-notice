@@ -2,7 +2,14 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { randomUUID } from 'expo-crypto';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { AppState, Pressable, SectionList, StyleSheet, View } from 'react-native';
+import {
+  AppState,
+  Pressable,
+  SectionList,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import {
   ActivityIndicator,
   Button,
@@ -195,6 +202,8 @@ function permissionWarningText(capabilities: CapabilitySnapshot | null): string 
 
 export default function Home() {
   const { tone } = useTheme<AppTheme>();
+  const { width, fontScale } = useWindowDimensions();
+  const stackSummary = width < 330 || fontScale >= 1.55;
   const [dashboard, setDashboard] = useState<Dashboard | null>(null);
   const [capabilities, setCapabilities] = useState<CapabilitySnapshot | null>(null);
   const [error, setError] = useState('');
@@ -374,13 +383,14 @@ export default function Home() {
         />
       </View>
 
-      <View style={home.summaryGrid}>
+      <View style={[home.summaryGrid, stackSummary && home.summaryGridStacked]}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`待处理 ${overdue.length + dueToday.length} 项`}
           onPress={() => router.replace('/tasks')}
           style={({ pressed }) => [
             home.summaryCard,
+            !stackSummary && home.summaryCardHalf,
             { backgroundColor: tone.surface, borderColor: tone.divider },
             pressed && { opacity: 0.85 },
           ]}
@@ -420,6 +430,7 @@ export default function Home() {
           onPress={() => router.replace('/calendar')}
           style={({ pressed }) => [
             home.summaryCard,
+            !stackSummary && home.summaryCardHalf,
             { backgroundColor: tone.surface, borderColor: tone.divider },
             pressed && { opacity: 0.85 },
           ]}
@@ -649,16 +660,20 @@ const home = StyleSheet.create({
   },
   summaryGrid: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
     gap: 12,
   },
+  summaryGridStacked: {
+    flexDirection: 'column',
+  },
   summaryCard: {
-    flex: 1,
-    minWidth: 146,
     borderRadius: 20,
     borderWidth: 1,
     padding: 16,
     gap: 8,
+  },
+  summaryCardHalf: {
+    flex: 1,
+    minWidth: 0,
   },
   summaryCardTop: {
     flexDirection: 'row',

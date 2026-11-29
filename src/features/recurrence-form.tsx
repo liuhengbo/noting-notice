@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import { Button, Chip, List, TextInput } from 'react-native-paper';
+import { Button, List, TextInput } from 'react-native-paper';
 import type { Frequency, RecurrenceRuleV2 } from '../../contracts/domain';
-import { Heading, Hint, Panel, styles } from './ui';
+import { ChoiceChip, Heading, Hint, Panel, styles } from './ui';
 
 export const frequencyLabels: Record<Frequency, string> = {
   ONCE: '一次性',
@@ -137,16 +137,13 @@ export function RuleForm({
       <Heading>重复</Heading>
       <View style={styles.row}>
         {(Object.keys(frequencyLabels) as Frequency[]).map((key) => (
-          <Chip
-            style={styles.button}
-            hitSlop={8}
+          <ChoiceChip
             key={key}
+            label={frequencyLabels[key]}
             selected={key === value.frequency}
-            accessibilityState={{ selected: key === value.frequency }}
+            compact
             onPress={() => update({ frequency: key })}
-          >
-            {frequencyLabels[key]}
-          </Chip>
+          />
         ))}
       </View>
       {value.frequency === 'WEEKLY' && (
@@ -155,21 +152,18 @@ export function RuleForm({
             const day = index + 1;
             const active = selected.includes(day);
             return (
-              <Chip
-                style={styles.button}
-                hitSlop={8}
+              <ChoiceChip
                 key={label}
+                label={label}
                 selected={active}
                 accessibilityLabel={`星期${label}`}
-                accessibilityState={{ selected: active }}
+                compact
                 onPress={() => {
                   if (!active) update({ weekdays: [...selected, day] });
                   else if (selected.length > 1)
                     update({ weekdays: selected.filter((entry) => entry !== day) });
                 }}
-              >
-                {label}
-              </Chip>
+              />
             );
           })}
         </View>
@@ -197,16 +191,13 @@ export function RuleForm({
             {value.frequency === 'MONTHLY' && (
               <View style={styles.row}>
                 {(Object.keys(patterns) as Pattern[]).map((key) => (
-                  <Chip
-                    style={styles.button}
-                    hitSlop={8}
+                  <ChoiceChip
                     key={key}
+                    label={patterns[key]}
                     selected={key === value.monthKind}
-                    accessibilityState={{ selected: key === value.monthKind }}
+                    compact
                     onPress={() => update({ monthKind: key })}
-                  >
-                    {patterns[key]}
-                  </Chip>
+                  />
                 ))}
               </View>
             )}
@@ -246,32 +237,26 @@ export function RuleForm({
             {value.frequency === 'MONTHLY' && value.monthKind === 'NTH_WEEKDAY' && (
               <View style={styles.row}>
                 {([1, 2, 3, 4, 5] as const).map((ordinal) => (
-                  <Chip
-                    style={styles.button}
-                    hitSlop={8}
+                  <ChoiceChip
                     key={ordinal}
+                    label={`第 ${ordinal} 个`}
                     selected={value.ordinal === ordinal}
-                    accessibilityState={{ selected: value.ordinal === ordinal }}
+                    compact
                     onPress={() => update({ ordinal })}
-                  >
-                    第 {ordinal} 个
-                  </Chip>
+                  />
                 ))}
               </View>
             )}
             {monthlyWeekday && (
               <View style={styles.row}>
                 {([1, 2, 3, 4, 5, 6, 7] as const).map((weekday) => (
-                  <Chip
-                    style={styles.button}
-                    hitSlop={8}
+                  <ChoiceChip
                     key={weekday}
+                    label={`星期${weekdays[weekday - 1]}`}
                     selected={weekday === value.weekday}
-                    accessibilityState={{ selected: weekday === value.weekday }}
+                    compact
                     onPress={() => update({ weekday })}
-                  >
-                    星期{weekdays[weekday - 1]}
-                  </Chip>
+                  />
                 ))}
               </View>
             )}
@@ -283,16 +268,13 @@ export function RuleForm({
                   { key: 'UNTIL_LOCAL_DATE', label: '截止日期' },
                 ] as const
               ).map(({ key, label }) => (
-                <Chip
-                  style={styles.button}
-                  hitSlop={8}
+                <ChoiceChip
                   key={key}
+                  label={label}
                   selected={key === value.endKind}
-                  accessibilityState={{ selected: key === value.endKind }}
+                  compact
                   onPress={() => update({ endKind: key })}
-                >
-                  {label}
-                </Chip>
+                />
               ))}
             </View>
             {value.endKind === 'COUNT' && (

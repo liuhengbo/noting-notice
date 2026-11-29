@@ -1,7 +1,8 @@
 import { randomUUID } from 'expo-crypto';
 import { useRef, useState } from 'react';
 import { Alert, ScrollView, View } from 'react-native';
-import { Button, Dialog, Portal, ProgressBar, Text } from 'react-native-paper';
+import { Button, Dialog, Portal, ProgressBar, Text, useTheme } from 'react-native-paper';
+import type { AppTheme } from '../theme/theme';
 import {
   errorMessage,
   reminder,
@@ -9,7 +10,7 @@ import {
   type TaskLabel,
   type TaskSummary,
 } from './native';
-import { Hint, Panel, styles } from './ui';
+import { ChoiceChip, Hint, Panel, styles } from './ui';
 
 type BatchAction = 'PAUSE' | 'RESUME' | 'DELETE' | 'MOVE_CATEGORY' | 'COMPLETE_DUE';
 type ReversibleAction = Extract<BatchAction, 'PAUSE' | 'RESUME' | 'MOVE_CATEGORY'>;
@@ -52,6 +53,7 @@ export function TaskBatch({
   onRunningChange: (running: boolean) => void;
   onRefresh: () => Promise<void>;
 }) {
+  const { tone } = useTheme<AppTheme>();
   const [action, setAction] = useState<BatchAction | null>(null);
   const [category, setCategory] = useState<string | null>(null);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
@@ -194,36 +196,36 @@ export function TaskBatch({
         )}
       </Panel>
       <Portal>
-        <Dialog visible={action !== null} onDismiss={() => setAction(null)}>
-          <Dialog.Title>批量操作</Dialog.Title>
+        <Dialog
+          visible={action !== null}
+          onDismiss={() => setAction(null)}
+          style={{ backgroundColor: tone.surface, borderRadius: 24 }}
+        >
+          <Dialog.Title style={{ color: tone.text, fontWeight: '700' }}>批量操作</Dialog.Title>
           <Dialog.Content>
             <View style={styles.row}>
               {(Object.keys(operations) as BatchAction[]).map((option) => (
-                <Button
+                <ChoiceChip
                   key={option}
-                  mode={action === option ? 'contained-tonal' : 'outlined'}
-                  accessibilityState={{ selected: action === option }}
-                  contentStyle={styles.button}
+                  label={operations[option]}
+                  selected={action === option}
+                  compact
                   onPress={() => setAction(option)}
-                >
-                  {operations[option]}
-                </Button>
+                />
               ))}
             </View>
           </Dialog.Content>
           {action === 'MOVE_CATEGORY' && (
-            <Dialog.ScrollArea style={{ maxHeight: 200 }}>
-              <ScrollView contentContainerStyle={styles.row}>
+            <Dialog.ScrollArea style={{ maxHeight: 200, borderColor: tone.divider }}>
+              <ScrollView contentContainerStyle={[styles.row, { paddingVertical: 10 }]}>
                 {[{ id: null, name: '未分类' }, ...categories].map((option) => (
-                  <Button
+                  <ChoiceChip
                     key={option.id ?? 'none'}
-                    mode={category === option.id ? 'contained-tonal' : 'outlined'}
-                    accessibilityState={{ selected: category === option.id }}
-                    contentStyle={styles.button}
+                    label={option.name}
+                    selected={category === option.id}
+                    compact
                     onPress={() => setCategory(option.id)}
-                  >
-                    {option.name}
-                  </Button>
+                  />
                 ))}
               </ScrollView>
             </Dialog.ScrollArea>

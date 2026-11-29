@@ -22,7 +22,15 @@ import {
   statuses,
   type TaskFilters,
 } from '../src/features/task-selection';
-import { Banner, EmptyState, Hint, StatusPill, styles, type PillTone } from '../src/features/ui';
+import {
+  Banner,
+  ChoiceChip,
+  EmptyState,
+  Hint,
+  StatusPill,
+  styles,
+  type PillTone,
+} from '../src/features/ui';
 import type { AppTheme } from '../src/theme/theme';
 
 function statusTone(task: TaskSummary): PillTone {
@@ -205,6 +213,7 @@ export default function Tasks() {
       });
       return () => {
         request.current++;
+        setShowFilters(false);
         subscription.remove();
       };
     }, [load]),
@@ -248,20 +257,22 @@ export default function Tasks() {
   ) {
     return (
       <View style={list.filterSection}>
-        <Text variant="titleSmall" accessibilityRole="header" style={{ fontWeight: '600' }}>
+        <Text
+          variant="labelLarge"
+          accessibilityRole="header"
+          style={{ color: tone.muted, fontWeight: '600' }}
+        >
           {title}
         </Text>
         <View style={styles.row}>
           {options.map(({ value, label }) => (
-            <Button
+            <ChoiceChip
               key={value}
-              mode={filters[key] === value ? 'contained-tonal' : 'outlined'}
-              contentStyle={styles.button}
-              accessibilityState={{ selected: filters[key] === value }}
+              label={label}
+              selected={filters[key] === value}
+              compact
               onPress={() => change(key, value)}
-            >
-              {label}
-            </Button>
+            />
           ))}
         </View>
       </View>
@@ -316,7 +327,7 @@ export default function Tasks() {
       <View style={list.toolbar}>
         <View style={styles.row}>
           <Button
-            mode={filterCount > 0 ? 'contained-tonal' : 'outlined'}
+            mode={filterCount > 0 ? 'contained' : 'outlined'}
             icon="tune-variant"
             contentStyle={styles.button}
             style={list.toolButton}
@@ -326,9 +337,10 @@ export default function Tasks() {
             筛选和排序{filterCount ? ` · ${filterCount}` : ''}
           </Button>
           <Button
-            mode={selected !== null ? 'contained-tonal' : 'text'}
+            mode={selected !== null ? 'contained' : 'outlined'}
             icon={selected === null ? 'checkbox-multiple-outline' : 'close'}
             contentStyle={styles.button}
+            style={list.toolButton}
             disabled={!tasks || batchBusy}
             onPress={() => setSelected(selected === null ? new Set() : null)}
           >
@@ -402,9 +414,13 @@ export default function Tasks() {
         )}
       />
       <Portal>
-        <Dialog visible={showFilters} onDismiss={() => setShowFilters(false)}>
-          <Dialog.Title>筛选和排序</Dialog.Title>
-          <Dialog.ScrollArea style={{ maxHeight: 386 }}>
+        <Dialog
+          visible={showFilters}
+          onDismiss={() => setShowFilters(false)}
+          style={[list.filterDialog, { backgroundColor: tone.surface }]}
+        >
+          <Dialog.Title style={{ color: tone.text, fontWeight: '700' }}>筛选和排序</Dialog.Title>
+          <Dialog.ScrollArea style={{ maxHeight: 420, borderColor: tone.divider }}>
             <ScrollView contentContainerStyle={list.filterContent}>
               {filterGroup('排序', 'sort', [
                 { value: 'NEXT', label: '重要、下次时间' },
@@ -439,11 +455,16 @@ export default function Tasks() {
               ])}
             </ScrollView>
           </Dialog.ScrollArea>
-          <Dialog.Actions>
+          <Dialog.Actions style={list.filterActions}>
             <Button contentStyle={styles.button} onPress={() => setFilters(defaultFilters)}>
               清除筛选
             </Button>
-            <Button contentStyle={styles.button} onPress={() => setShowFilters(false)}>
+            <Button
+              mode="contained"
+              style={list.toolButton}
+              contentStyle={styles.button}
+              onPress={() => setShowFilters(false)}
+            >
               完成
             </Button>
           </Dialog.Actions>
@@ -511,6 +532,8 @@ const list = StyleSheet.create({
     marginTop: 2,
   },
   selection: { borderRadius: 12, borderWidth: 1, overflow: 'hidden' },
-  filterContent: { paddingVertical: 12, gap: 16 },
-  filterSection: { gap: 8 },
+  filterDialog: { borderRadius: 24 },
+  filterContent: { paddingVertical: 14, gap: 18 },
+  filterSection: { gap: 10 },
+  filterActions: { paddingHorizontal: 16, paddingBottom: 14, gap: 8 },
 });

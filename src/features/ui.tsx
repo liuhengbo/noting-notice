@@ -386,7 +386,73 @@ export function EmptyState({
   );
 }
 
+export function ChoiceChip({
+  label,
+  selected,
+  disabled = false,
+  onPress,
+  accessibilityLabel,
+  compact = false,
+}: {
+  label: string;
+  selected: boolean;
+  disabled?: boolean;
+  onPress: () => void;
+  accessibilityLabel?: string;
+  compact?: boolean;
+}) {
+  const { tone } = useTheme<AppTheme>();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel ?? label}
+      accessibilityState={{ selected, disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      style={({ pressed }) => [
+        uiStyles.choiceChip,
+        compact && uiStyles.choiceChipCompact,
+        {
+          backgroundColor: selected ? tone.accent : tone.surface,
+          borderColor: selected ? tone.accent : tone.outline,
+        },
+        disabled && { opacity: 0.45 },
+        pressed && !disabled && { opacity: 0.82 },
+      ]}
+    >
+      {selected && (
+        <MaterialCommunityIcons name="check" size={16} color={tone.onAccent} accessible={false} />
+      )}
+      <Text
+        variant="labelLarge"
+        style={{
+          color: selected ? tone.onAccent : tone.text,
+          fontWeight: selected ? '700' : '500',
+        }}
+      >
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
 const uiStyles = StyleSheet.create({
+  choiceChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    minHeight: 44,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 12,
+    borderWidth: 1.25,
+  },
+  choiceChipCompact: {
+    minHeight: 42,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+  },
   pill: {
     flexDirection: 'row',
     alignItems: 'center',

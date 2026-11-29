@@ -1,7 +1,16 @@
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Alert, AppState, PermissionsAndroid, Platform, StyleSheet, View } from 'react-native';
-import { ActivityIndicator, Button, SegmentedButtons, Text, useTheme } from 'react-native-paper';
+import {
+  Alert,
+  AppState,
+  PermissionsAndroid,
+  Platform,
+  Pressable,
+  StyleSheet,
+  View,
+} from 'react-native';
+import { ActivityIndicator, Button, Text, useTheme } from 'react-native-paper';
 import type { CapabilitySnapshot } from '../contracts/domain';
 import { errorMessage, reminder, scheduleMessage } from '../src/features/native';
 import {
@@ -173,15 +182,55 @@ export default function ReminderSettings() {
     <Page>
       <Panel>
         <Heading>外观主题</Heading>
-        <SegmentedButtons
-          value={mode}
-          onValueChange={(value) => void setAppearance(value as ThemeMode)}
-          buttons={[
-            { value: 'SYSTEM', label: '跟随系统', disabled: themeBusy, style: styles.button },
-            { value: 'LIGHT', label: '浅色', disabled: themeBusy, style: styles.button },
-            { value: 'DARK', label: '深色', disabled: themeBusy, style: styles.button },
+        <View
+          style={[
+            settingsStyles.themeSwitch,
+            { backgroundColor: tone.elevated, borderColor: tone.divider },
           ]}
-        />
+        >
+          {(
+            [
+              { value: 'SYSTEM', label: '跟随系统' },
+              { value: 'LIGHT', label: '浅色' },
+              { value: 'DARK', label: '深色' },
+            ] as const
+          ).map((option) => {
+            const active = mode === option.value;
+            return (
+              <Pressable
+                key={option.value}
+                accessibilityRole="button"
+                accessibilityLabel={option.label}
+                accessibilityState={{ selected: active, disabled: themeBusy }}
+                disabled={themeBusy}
+                onPress={() => void setAppearance(option.value)}
+                style={({ pressed }) => [
+                  settingsStyles.themeSegment,
+                  active && { backgroundColor: tone.accent },
+                  pressed && !themeBusy && { opacity: 0.85 },
+                ]}
+              >
+                {active && (
+                  <MaterialCommunityIcons
+                    name="check"
+                    size={16}
+                    color={tone.onAccent}
+                    accessible={false}
+                  />
+                )}
+                <Text
+                  variant="labelLarge"
+                  style={{
+                    color: active ? tone.onAccent : tone.text,
+                    fontWeight: active ? '700' : '500',
+                  }}
+                >
+                  {option.label}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
         {!!themeError && <Banner variant="danger" message={themeError} />}
       </Panel>
 
@@ -341,6 +390,24 @@ export default function ReminderSettings() {
 
 const settingsStyles = StyleSheet.create({
   section: { gap: 10 },
+  themeSwitch: {
+    flexDirection: 'row',
+    borderRadius: 14,
+    borderWidth: 1,
+    padding: 4,
+    gap: 4,
+  },
+  themeSegment: {
+    flex: 1,
+    minWidth: 0,
+    minHeight: 44,
+    borderRadius: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+    paddingHorizontal: 8,
+  },
   vivoPanel: { gap: 12 },
   vivoHeader: {
     flexDirection: 'row',

@@ -222,14 +222,17 @@ export default function HistoryPage() {
                     style={[
                       history.pillTab,
                       {
-                        backgroundColor: active ? tone.subtle : tone.surface,
+                        backgroundColor: active ? tone.accent : tone.surface,
                         borderColor: active ? tone.accent : tone.divider,
                       },
                     ]}
                   >
                     <Text
                       variant="labelMedium"
-                      style={{ color: active ? tone.accentText : tone.muted, fontWeight: '600' }}
+                      style={{
+                        color: active ? tone.onAccent : tone.muted,
+                        fontWeight: active ? '700' : '600',
+                      }}
                     >
                       {option === null ? '全部时间' : `近 ${option} 天`}
                     </Text>

@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { AccessibilityInfo, AppState, StyleSheet, useColorScheme, View } from 'react-native';
 import { BottomNavigation, PaperProvider } from 'react-native-paper';
 import { reminder } from '../src/features/native';
+import { WallTimePickerHost } from '../src/features/calm-date-time-picker';
 import { resetReminderDateFormats } from '../src/features/task-display';
 import { ThemePreferences, type ThemeMode } from '../src/theme/preferences';
 import { createTheme } from '../src/theme/theme';
@@ -121,6 +122,7 @@ export default function RootLayout() {
             />
           )}
         </View>
+        <WallTimePickerHost />
       </PaperProvider>
     </ThemePreferences.Provider>
   );

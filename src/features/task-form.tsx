@@ -2,12 +2,11 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { randomUUID } from 'expo-crypto';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import {
   ActivityIndicator,
   Button,
   HelperText,
-  SegmentedButtons,
   Switch,
   Text,
   TextInput,
@@ -32,7 +31,17 @@ import {
 } from './native';
 import { initialRecurrence, recurrenceDraft, ruleFromDraft, RuleForm } from './recurrence-form';
 import { formatAlertTime } from './task-display';
-import { Banner, Heading, Hint, IconBadge, Page, Panel, StatusPill, styles } from './ui';
+import {
+  Banner,
+  ChoiceChip,
+  Heading,
+  Hint,
+  IconBadge,
+  Page,
+  Panel,
+  StatusPill,
+  styles,
+} from './ui';
 import { pickWallPart } from './wall-time-picker';
 
 function suggestedTime() {
@@ -63,6 +72,8 @@ export function TaskForm({
   createDraft?: DraftSnapshot;
 }) {
   const { tone } = useTheme<AppTheme>();
+  const { width, fontScale } = useWindowDimensions();
+  const stacked = width < 330 || fontScale >= 1.55;
   const [values, setValues] = useState<CreateDraftValues>(
     () =>
       createDraft?.values ?? {
@@ -425,7 +436,7 @@ export function TaskForm({
           <Heading>提醒时间</Heading>
           <Hint>设备当地时间</Hint>
         </View>
-        <View style={formStyles.pickerRow}>
+        <View style={[formStyles.pickerRow, stacked && formStyles.stackedCol]}>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={`选择日期 ${wall.anchorLocalDate}`}
@@ -433,6 +444,7 @@ export function TaskForm({
             onPress={() => pick('date')}
             style={({ pressed }) => [
               formStyles.pickerTile,
+              !stacked && formStyles.flexTile,
               { backgroundColor: tone.elevated, borderColor: tone.divider },
               pressed && { opacity: 0.78 },
             ]}
@@ -445,6 +457,7 @@ export function TaskForm({
             </View>
             <Text
               variant="titleMedium"
+              numberOfLines={1}
               style={{ color: tone.text, fontWeight: '700', fontVariant: ['tabular-nums'] }}
             >
               {wall.anchorLocalDate}
@@ -458,6 +471,7 @@ export function TaskForm({
             onPress={() => pick('time')}
             style={({ pressed }) => [
               formStyles.pickerTile,
+              !stacked && formStyles.flexTile,
               { backgroundColor: tone.elevated, borderColor: tone.divider },
               pressed && { opacity: 0.78 },
             ]}
@@ -470,6 +484,7 @@ export function TaskForm({
             </View>
             <Text
               variant="titleLarge"
+              numberOfLines={1}
               style={{ color: tone.accent, fontWeight: '700', fontVariant: ['tabular-nums'] }}
             >
               {wall.localTime.slice(0, 5)}
@@ -481,7 +496,7 @@ export function TaskForm({
       {!split && (
         <Panel>
           <Heading>提醒方式</Heading>
-          <View style={formStyles.modeGrid}>
+          <View style={[formStyles.modeGrid, stacked && formStyles.stackedCol]}>
             {modes.map((option) => {
               const selected = mode === option.value;
               return (
@@ -494,6 +509,7 @@ export function TaskForm({
                   onPress={() => updateValues({ mode: option.value })}
                   style={({ pressed }) => [
                     formStyles.modeCard,
+                    !stacked && formStyles.flexTile,
                     {
                       backgroundColor: selected ? tone.subtle : tone.elevated,
                       borderColor: selected ? tone.accent : tone.divider,
@@ -554,29 +570,32 @@ export function TaskForm({
           {organizing && (
             <>
               <Heading>优先级</Heading>
-              <SegmentedButtons
-                value={priority}
-                onValueChange={(value) =>
-                  updateValues({ priority: value as TaskInput['priority'] })
-                }
-                buttons={[
-                  { value: 'NORMAL', label: '普通', disabled: busy, style: styles.button },
-                  { value: 'IMPORTANT', label: '重要', disabled: busy, style: styles.button },
-                ]}
-              />
+              <View style={styles.row}>
+                {(
+                  [
+                    { value: 'NORMAL', label: '普通' },
+                    { value: 'IMPORTANT', label: '重要' },
+                  ] as const
+                ).map((option) => (
+                  <ChoiceChip
+                    key={option.value}
+                    label={option.label}
+                    selected={priority === option.value}
+                    disabled={busy}
+                    onPress={() => updateValues({ priority: option.value })}
+                  />
+                ))}
+              </View>
               <Heading>分类</Heading>
               <View style={styles.row}>
                 {[{ id: null, name: '未分类' }, ...(labels?.categories ?? [])].map((option) => (
-                  <Button
+                  <ChoiceChip
                     key={option.id ?? 'none'}
-                    mode={categoryId === option.id ? 'contained-tonal' : 'outlined'}
-                    contentStyle={styles.button}
-                    accessibilityState={{ selected: categoryId === option.id }}
+                    label={option.name}
+                    selected={categoryId === option.id}
                     disabled={busy}
                     onPress={() => updateValues({ categoryId: option.id })}
-                  >
-                    {option.name}
-                  </Button>
+                  />
                 ))}
               </View>
               <Heading>标签</Heading>
@@ -584,11 +603,10 @@ export function TaskForm({
                 {labels?.tags.map((option) => {
                   const selected = tagIds.includes(option.id);
                   return (
-                    <Button
+                    <ChoiceChip
                       key={option.id}
-                      mode={selected ? 'contained-tonal' : 'outlined'}
-                      contentStyle={styles.button}
-                      accessibilityState={{ selected }}
+                      label={option.name}
+                      selected={selected}
                       disabled={busy}
                       onPress={() =>
                         updateValues({
@@ -597,9 +615,7 @@ export function TaskForm({
                             : [...tagIds, option.id],
                         })
                       }
-                    >
-                      {option.name}
-                    </Button>
+                    />
                   );
                 })}
               </View>
@@ -768,13 +784,17 @@ const formStyles = StyleSheet.create({
   },
   pickerRow: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
     gap: 12,
   },
-  pickerTile: {
+  stackedCol: {
+    flexDirection: 'column',
+  },
+  flexTile: {
     flex: 1,
-    minWidth: 136,
-    minHeight: 72,
+    minWidth: 0,
+  },
+  pickerTile: {
+    minHeight: 74,
     borderRadius: 16,
     borderWidth: 1,
     padding: 14,
@@ -788,12 +808,9 @@ const formStyles = StyleSheet.create({
   },
   modeGrid: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
     gap: 12,
   },
   modeCard: {
-    flex: 1,
-    minWidth: 136,
     borderRadius: 16,
     borderWidth: 1.5,
     padding: 14,

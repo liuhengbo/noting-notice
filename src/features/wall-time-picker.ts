@@ -1,5 +1,6 @@
 import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { applyPickerSelection, wallTimeString, type WallTime } from '../domain/task-input';
+import { openWallTimePicker } from './calm-date-time-picker';
 
 export function pickWallPart(
   mode: 'date' | 'time',
@@ -7,7 +8,8 @@ export function pickWallPart(
   onPick: (fields: WallTime) => void,
   earliestDate?: string,
 ) {
-  // The picker edits calendar fields. Kotlin resolves these fields in the device zone when scheduling.
+  if (openWallTimePicker({ mode, fields, onPick, earliestDate })) return;
+  // Fallback when rendered outside WallTimePickerHost.
   DateTimePickerAndroid.open({
     mode,
     value: new Date(`${wallTimeString(fields)}Z`),
