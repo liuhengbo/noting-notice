@@ -18,10 +18,21 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
-      - uses: actions/setup-java@v5
+      - &download-temurin
+        name: Download and verify Temurin 17.0.21.1+2
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/temurin-17.tar.gz"
+          url='https://github.com/adoptium/temurin17-binaries/releases/download/jdk-17.0.21.1%2B2/OpenJDK17U-jdk_x64_linux_hotspot_17.0.21.1_2.tar.gz'
+          curl --fail --silent --show-error --location --retry 3 --output "$archive" "$url"
+          printf '%s  %s\n' '0b0ac5eab6db6abaec68c9913bcddb31321e5da411c45073d520d9c125e6f7b4' "$archive" | sha256sum --check
+      - &setup-temurin
+        uses: actions/setup-java@v5
         with:
-          distribution: temurin
-          java-version: '17.0.21.1+2'
+          distribution: jdkfile
+          jdk-file: ${{ runner.temp }}/temurin-17.tar.gz
+          # setup-java requires SemVer for this input. The archive pins the full Temurin build.
+          java-version: '17.0.21'
       - uses: gradle/actions/setup-gradle@v4
       - name: JavaScript checks
         run: |
@@ -81,10 +92,8 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
-      - uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: '17.0.21.1+2'
+      - *download-temurin
+      - *setup-temurin
       - uses: gradle/actions/setup-gradle@v4
       - name: Validate version
         env:

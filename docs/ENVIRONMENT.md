@@ -15,6 +15,8 @@
 
 Expo 与 React Native 版本取自 SDK 58 官方发行模板，Gradle Wrapper 从固定模板生成，Android 编译版本来自 RN 的版本目录。依赖决议记录在根目录 `package-lock.json` 中。[Expo SDK 58](https://expo.dev/changelog/sdk-58) [Expo SDK 兼容表](https://docs.expo.dev/versions/latest/) [Node.js 下载索引](https://nodejs.org/en/download) [Android Gradle JDK](https://developer.android.com/build/jdks)
 
+GitHub Actions 的验证和发布任务下载同一个 Temurin `17.0.21.1+2` Linux x64 归档，校验 SHA-256 后通过 `setup-java` 的 `jdk-file` 安装。Action 的 `java-version` 字段使用 SemVer `17.0.21`，实际安装的补丁版本由归档和校验值固定。 [Temurin 发布页](https://github.com/adoptium/temurin17-binaries/releases/tag/jdk-17.0.21.1%2B2) · [setup-java 归档安装说明](https://github.com/actions/setup-java/blob/v5/docs/advanced-usage.md#installing-custom-java-distribution-from-local-file)
+
 ## 本地生成、构建和调试
 
 安装表中版本的 Node、JDK、Android SDK，并设置 `JAVA_HOME`、`ANDROID_HOME`。将 `platform-tools` 加到 PATH，在 SDK Manager 安装上述 SDK 组件并接受 Android SDK 许可。
