@@ -29,31 +29,73 @@ module.exports = function withReminderAndroid(config) {
     return mod;
   });
 
-  // Metro continues to work in development builds. The release manifest removes its permission.
+  // Metro continues to work in development builds. Release and standalone dev builds remove INTERNET.
   config = withDangerousMod(config, [
     'android',
     async (mod) => {
-      const release = join(mod.modRequest.platformProjectRoot, 'app', 'src', 'release');
-      await mkdir(release, { recursive: true });
-      await writeFile(
-        join(release, 'AndroidManifest.xml'),
-        `<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+      const appSrc = join(mod.modRequest.platformProjectRoot, 'app', 'src');
+      const offlineManifest = `<manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
     <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
-</manifest>\n`,
-      );
+</manifest>\n`;
+      const devStrings = `<resources>
+  <string name="app_name">如期 Dev</string>
+</resources>\n`;
+      const devIcon = `<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#1F2937" android:pathData="M54,3a51,51 0,1 1,0 102a51,51 0,0 1,0 -102z" />
+    <path android:fillColor="#00000000" android:strokeColor="#FFFFFF" android:strokeWidth="5"
+        android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M54,27a27,27 0,1 1,0 54a27,27 0,0 1,0 -54zM54,39v15l12,7" />
+    <path android:fillColor="#F59E0B" android:pathData="M75,28a6,6 0,1 1,0 12a6,6 0,0 1,0 -12z" />
+</vector>\n`;
+
+      const releaseDir = join(appSrc, 'release');
+      await mkdir(releaseDir, { recursive: true });
+      await writeFile(join(releaseDir, 'AndroidManifest.xml'), offlineManifest);
+
+      const devDir = join(appSrc, 'dev');
+      await mkdir(join(devDir, 'res', 'values'), { recursive: true });
+      await mkdir(join(devDir, 'res', 'drawable'), { recursive: true });
+      await writeFile(join(devDir, 'AndroidManifest.xml'), offlineManifest);
+      await writeFile(join(devDir, 'res', 'values', 'strings.xml'), devStrings);
+      await writeFile(join(devDir, 'res', 'drawable', 'ic_ruqi_launcher.xml'), devIcon);
+
+      const debugDir = join(appSrc, 'debug');
+      await mkdir(join(debugDir, 'res', 'values'), { recursive: true });
+      await mkdir(join(debugDir, 'res', 'drawable'), { recursive: true });
+      await writeFile(join(debugDir, 'res', 'values', 'strings.xml'), devStrings);
+      await writeFile(join(debugDir, 'res', 'drawable', 'ic_ruqi_launcher.xml'), devIcon);
+
       return mod;
     },
   ]);
 
   return withAppBuildGradle(config, (mod) => {
     const source = mod.modResults.contents;
+    const debugBlock = /(debug\s*\{\s*\n)(\s*signingConfig signingConfigs\.debug)/;
     const release = /(release\s*\{[\s\S]*?)signingConfig signingConfigs\.debug/;
-    if (!release.test(source) || !source.includes('signingConfigs {')) {
+    const releaseEnd = /(release\s*\{[\s\S]*?\n\s*\})/;
+    if (!debugBlock.test(source) || !release.test(source) || !source.includes('signingConfigs {')) {
       throw new Error('Expo Android signing template has changed');
     }
     mod.modResults.contents = source
+      .replace(
+        debugBlock,
+        "$1            applicationIdSuffix '.dev'\n            versionNameSuffix '-dev'\n$2",
+      )
       .replace(release, '$1signingConfig signingConfigs.release')
+      .replace(
+        releaseEnd,
+        `$1
+        dev {
+            initWith release
+            applicationIdSuffix '.dev'
+            versionNameSuffix '-dev'
+            signingConfig signingConfigs.debug
+            matchingFallbacks = ['release']
+        }`,
+      )
       .replace(
         'signingConfigs {',
         `signingConfigs {

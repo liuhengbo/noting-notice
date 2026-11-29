@@ -25,7 +25,8 @@ class UiAccessibilitySmokeTest {
         val automation = instrumentation.getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES)
         val manager = instrumentation.context.getSystemService(Context.ACCESSIBILITY_SERVICE) as AccessibilityManager
         assertTrue("TalkBack touch exploration must be on", manager.isTouchExplorationEnabled)
-        automation.shell("am start -W -a android.intent.action.VIEW -d ruqi:/// -p com.notingnotice.reminder")
+        val targetPackage = arguments.getString("ruqiPackage") ?: "com.notingnotice.reminder"
+        automation.shell("am start -W -a android.intent.action.VIEW -d ruqi:/// -p $targetPackage")
 
         automation.activateWithTalkBack("新建提醒")
         automation.waitForNode("新建表单标题") { it.label() == "要提醒什么？" }
