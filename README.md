@@ -4,7 +4,7 @@
 
 Android 构建与安装见 [构建环境](docs/ENVIRONMENT.md)，完整范围见 [需求追踪](docs/TRACEABILITY.md)。真机记录包括 [vivo 全屏复测](docs/MILESTONE_VIVO_FULLSCREEN.md)、[月历](docs/MILESTONE_CALENDAR.md)、[分类与批量管理](docs/MILESTONE_ANDROID_MANAGEMENT.md) 和 [本地备份恢复](docs/MILESTONE_BACKUP.md)。
 
-[Android 离线设备测试 APK](artifacts/android/ruqi-0.1.0-android-arm64-device-test.apk) · [SHA-256](artifacts/android/SHA256SUMS-android.txt)
+Android 正式签名安装包下载见 [GitHub Releases](https://github.com/liuhengbo/noting-notice/releases)（首版 [v0.1.1](https://github.com/liuhengbo/noting-notice/releases/tag/v0.1.1) 包含全架构离线 `app-release.apk` 与 `SHA256SUMS.txt`）。安装、升级与权限注意事项见 [安卓发行说明](docs/安卓发行说明.md)。
 
 ## 重要变化
 
