@@ -1,0 +1,16 @@
+{
+  "expo": {
+    "name": "如期",
+    "slug": "noting-notice",
+    "scheme": "ruqi",
+    "version": "0.1.1",
+    "platforms": ["android"],
+    "userInterfaceStyle": "automatic",
+    "android": {
+      "package": "com.notingnotice.reminder",
+      "versionCode": 2,
+      "allowBackup": false
+    },
+    "plugins": ["expo-router", "expo-dev-client", "./plugins/with-reminder-android.cjs"]
+  }
+}

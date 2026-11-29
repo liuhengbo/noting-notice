@@ -1,0 +1,571 @@
+{
+  "fixtureVersion": 2,
+  "notes": "Both TypeScript and Kotlin consume these vectors. Expected UTC values are ISO instants. Local range bounds are inclusive at the start and exclusive at the end.",
+  "cases": [
+    {
+      "id": "V-M-31-2027",
+      "anchorLocalDate": "2027-01-31",
+      "localTime": "09:00:00",
+      "rule": {
+        "version": 2,
+        "frequency": "MONTHLY",
+        "interval": 1,
+        "monthPattern": {
+          "kind": "DAY_OF_MONTH",
+          "day": 31
+        }
+      },
+      "expectedLocalDates": [
+        "2027-01-31",
+        "2027-02-28",
+        "2027-03-31",
+        "2027-04-30",
+        "2027-05-31"
+      ]
+    },
+    {
+      "id": "V-M-31-2028",
+      "anchorLocalDate": "2028-01-31",
+      "localTime": "09:00:00",
+      "rule": {
+        "version": 2,
+        "frequency": "MONTHLY",
+        "interval": 1,
+        "monthPattern": {
+          "kind": "DAY_OF_MONTH",
+          "day": 31
+        }
+      },
+      "expectedLocalDates": [
+        "2028-01-31",
+        "2028-02-29",
+        "2028-03-31",
+        "2028-04-30"
+      ]
+    },
+    {
+      "id": "V-Y-LEAP",
+      "anchorLocalDate": "2028-02-29",
+      "localTime": "09:00:00",
+      "rule": {
+        "version": 2,
+        "frequency": "YEARLY",
+        "interval": 1,
+        "yearPattern": {
+          "month": 2,
+          "day": 29
+        }
+      },
+      "expectedLocalDates": [
+        "2028-02-29",
+        "2029-02-28",
+        "2030-02-28",
+        "2031-02-28",
+        "2032-02-29"
+      ]
+    },
+    {
+      "id": "V-2W-MON-THU",
+      "anchorLocalDate": "2027-01-04",
+      "localTime": "20:00:00",
+      "rule": {
+        "version": 2,
+        "frequency": "WEEKLY",
+        "interval": 2,
+        "byWeekdays": [
+          1,
+          4
+        ]
+      },
+      "expectedLocalDates": [
+        "2027-01-04",
+        "2027-01-07",
+        "2027-01-18",
+        "2027-01-21",
+        "2027-02-01"
+      ]
+    },
+    {
+      "id": "V-3D",
+      "anchorLocalDate": "2027-01-01",
+      "localTime": "18:00:00",
+      "rule": {
+        "version": 2,
+        "frequency": "DAILY",
+        "interval": 3
+      },
+      "expectedLocalDates": [
+        "2027-01-01",
+        "2027-01-04",
+        "2027-01-07",
+        "2027-01-10"
+      ]
+    },
+    {
+      "id": "V-3M-31",
+      "anchorLocalDate": "2027-01-31",
+      "localTime": "09:00:00",
+      "rule": {
+        "version": 2,
+        "frequency": "MONTHLY",
+        "interval": 3,
+        "monthPattern": {
+          "kind": "DAY_OF_MONTH",
+          "day": 31
+        }
+      },
+      "expectedLocalDates": [
+        "2027-01-31",
+        "2027-04-30",
+        "2027-07-31",
+        "2027-10-31"
+      ]
+    },
+    {
+      "id": "V-2Y-LEAP",
+      "anchorLocalDate": "2028-02-29",
+      "localTime": "09:00:00",
+      "rule": {
+        "version": 2,
+        "frequency": "YEARLY",
+        "interval": 2,
+        "yearPattern": {
+          "month": 2,
+          "day": 29
+        }
+      },
+      "expectedLocalDates": [
+        "2028-02-29",
+        "2030-02-28",
+        "2032-02-29",
+        "2034-02-28"
+      ]
+    },
+    {
+      "id": "V-NTH-MON-2",
+      "anchorLocalDate": "2027-01-01",
+      "localTime": "09:00:00",
+      "rule": {
+        "version": 2,
+        "frequency": "MONTHLY",
+        "interval": 1,
+        "monthPattern": {
+          "kind": "NTH_WEEKDAY",
+          "ordinal": 2,
+          "weekday": 1
+        }
+      },
+      "expectedLocalDates": [
+        "2027-01-11",
+        "2027-02-08",
+        "2027-03-08",
+        "2027-04-12",
+        "2027-05-10",
+        "2027-06-14"
+      ]
+    },
+    {
+      "id": "V-NTH-MON-5",
+      "anchorLocalDate": "2027-01-01",
+      "localTime": "09:00:00",
+      "rule": {
+        "version": 2,
+        "frequency": "MONTHLY",
+        "interval": 1,
+        "monthPattern": {
+          "kind": "NTH_WEEKDAY",
+          "ordinal": 5,
+          "weekday": 1
+        }
+      },
+      "expectedLocalDates": [
+        "2027-03-29",
+        "2027-05-31"
+      ]
+    },
+    {
+      "id": "V-LAST-FRI",
+      "anchorLocalDate": "2027-01-01",
+      "localTime": "09:00:00",
+      "rule": {
+        "version": 2,
+        "frequency": "MONTHLY",
+        "interval": 1,
+        "monthPattern": {
+          "kind": "LAST_WEEKDAY",
+          "weekday": 5
+        }
+      },
+      "expectedLocalDates": [
+        "2027-01-29",
+        "2027-02-26",
+        "2027-03-26",
+        "2027-04-30"
+      ]
+    },
+    {
+      "id": "V-LAST-DAY",
+      "anchorLocalDate": "2027-01-01",
+      "localTime": "09:00:00",
+      "rule": {
+        "version": 2,
+        "frequency": "MONTHLY",
+        "interval": 1,
+        "monthPattern": {
+          "kind": "LAST_DAY"
+        }
+      },
+      "expectedLocalDates": [
+        "2027-01-31",
+        "2027-02-28",
+        "2027-03-31",
+        "2027-04-30"
+      ]
+    },
+    {
+      "id": "V-COUNT-3",
+      "anchorLocalDate": "2027-01-01",
+      "localTime": "09:00:00",
+      "rule": {
+        "version": 2,
+        "frequency": "DAILY",
+        "interval": 1,
+        "end": {
+          "kind": "COUNT",
+          "count": 3
+        }
+      },
+      "expectedLocalDates": [
+        "2027-01-01",
+        "2027-01-02",
+        "2027-01-03"
+      ]
+    },
+    {
+      "id": "V-UNTIL-3",
+      "anchorLocalDate": "2027-01-01",
+      "localTime": "09:00:00",
+      "rule": {
+        "version": 2,
+        "frequency": "DAILY",
+        "interval": 1,
+        "end": {
+          "kind": "UNTIL_LOCAL_DATE",
+          "date": "2027-01-03"
+        }
+      },
+      "expectedLocalDates": [
+        "2027-01-01",
+        "2027-01-02",
+        "2027-01-03"
+      ]
+    },
+    {
+      "id": "V-ONCE",
+      "anchorLocalDate": "2027-01-03",
+      "localTime": "09:00:00",
+      "rule": {
+        "version": 2,
+        "frequency": "ONCE",
+        "interval": 1
+      },
+      "expectedLocalDates": [
+        "2027-01-03"
+      ],
+      "limit": 10
+    },
+    {
+      "id": "V-ISO-ANCHOR-WED",
+      "anchorLocalDate": "2027-01-06",
+      "localTime": "09:00:00",
+      "rule": {
+        "version": 2,
+        "frequency": "WEEKLY",
+        "interval": 1,
+        "byWeekdays": [
+          1,
+          1
+        ]
+      },
+      "expectedLocalDates": [
+        "2027-01-11",
+        "2027-01-18",
+        "2027-01-25"
+      ]
+    },
+    {
+      "id": "V-YEAR-ANCHOR-AFTER-PATTERN",
+      "anchorLocalDate": "2027-03-03",
+      "localTime": "09:00:00",
+      "rule": {
+        "version": 2,
+        "frequency": "YEARLY",
+        "interval": 1,
+        "yearPattern": {
+          "month": 2,
+          "day": 29
+        }
+      },
+      "expectedLocalDates": [
+        "2028-02-29",
+        "2029-02-28"
+      ]
+    },
+    {
+      "id": "V-WEEK-CROSS-YEAR",
+      "anchorLocalDate": "2026-12-30",
+      "localTime": "09:00:00",
+      "rule": {
+        "version": 2,
+        "frequency": "WEEKLY",
+        "interval": 2,
+        "byWeekdays": [
+          4,
+          1,
+          4
+        ]
+      },
+      "expectedLocalDates": [
+        "2026-12-31",
+        "2027-01-11",
+        "2027-01-14"
+      ]
+    },
+    {
+      "id": "V-COUNT-12",
+      "anchorLocalDate": "2027-01-01",
+      "localTime": "09:00:00",
+      "rule": {
+        "version": 2,
+        "frequency": "DAILY",
+        "interval": 1,
+        "end": {
+          "kind": "COUNT",
+          "count": 12
+        }
+      },
+      "expectedLocalDates": [
+        "2027-01-01",
+        "2027-01-02",
+        "2027-01-03",
+        "2027-01-04",
+        "2027-01-05",
+        "2027-01-06",
+        "2027-01-07",
+        "2027-01-08",
+        "2027-01-09",
+        "2027-01-10",
+        "2027-01-11",
+        "2027-01-12"
+      ],
+      "limit": 100
+    },
+    {
+      "id": "V-COUNT-SKIP-NONEXISTENT",
+      "anchorLocalDate": "2027-01-01",
+      "localTime": "09:00:00",
+      "rule": {
+        "version": 2,
+        "frequency": "MONTHLY",
+        "interval": 1,
+        "monthPattern": {
+          "kind": "NTH_WEEKDAY",
+          "ordinal": 5,
+          "weekday": 1
+        },
+        "end": {
+          "kind": "COUNT",
+          "count": 3
+        }
+      },
+      "expectedLocalDates": [
+        "2027-03-29",
+        "2027-05-31",
+        "2027-08-30"
+      ],
+      "limit": 10
+    },
+    {
+      "id": "V-COUNT-RANGE",
+      "anchorLocalDate": "2027-01-01",
+      "localTime": "09:00:00",
+      "rule": {
+        "version": 2,
+        "frequency": "DAILY",
+        "interval": 1,
+        "end": {
+          "kind": "COUNT",
+          "count": 4
+        }
+      },
+      "expectedLocalDates": [
+        "2027-01-03",
+        "2027-01-04"
+      ],
+      "fromLocalDate": "2027-01-03",
+      "limit": 10
+    },
+    {
+      "id": "V-SEGMENT-EXCLUSIVE",
+      "anchorLocalDate": "2027-01-01",
+      "localTime": "09:00:00",
+      "rule": {
+        "version": 2,
+        "frequency": "DAILY",
+        "interval": 2
+      },
+      "expectedLocalDates": [
+        "2027-01-05",
+        "2027-01-07"
+      ],
+      "effectiveFromLocalDate": "2027-01-05",
+      "effectiveUntilExclusiveLocalDate": "2027-01-09",
+      "limit": 10
+    },
+    {
+      "id": "V-SEGMENT-COUNT-FROM-START",
+      "anchorLocalDate": "2027-01-01",
+      "localTime": "09:00:00",
+      "rule": {
+        "version": 2,
+        "frequency": "DAILY",
+        "interval": 2,
+        "end": {
+          "kind": "COUNT",
+          "count": 2
+        }
+      },
+      "expectedLocalDates": [
+        "2027-01-05",
+        "2027-01-07"
+      ],
+      "effectiveFromLocalDate": "2027-01-04",
+      "limit": 10
+    },
+    {
+      "id": "V-SPRING-DST-GAP",
+      "anchorLocalDate": "2027-03-14",
+      "localTime": "02:45:15",
+      "rule": {
+        "version": 2,
+        "frequency": "ONCE",
+        "interval": 1
+      },
+      "expectedLocalDates": [
+        "2027-03-14"
+      ],
+      "zoneId": "America/New_York",
+      "expectedUtc": [
+        "2027-03-14T07:00:00Z"
+      ]
+    },
+    {
+      "id": "V-FALL-DST-OVERLAP",
+      "anchorLocalDate": "2027-11-07",
+      "localTime": "01:30:00",
+      "rule": {
+        "version": 2,
+        "frequency": "ONCE",
+        "interval": 1
+      },
+      "expectedLocalDates": [
+        "2027-11-07"
+      ],
+      "zoneId": "America/New_York",
+      "expectedUtc": [
+        "2027-11-07T05:30:00Z"
+      ]
+    },
+    {
+      "id": "V-ISO-PAST-ANCHOR",
+      "anchorLocalDate": "2002-01-01",
+      "localTime": "09:00:00",
+      "rule": {
+        "version": 2,
+        "frequency": "DAILY",
+        "interval": 3
+      },
+      "expectedLocalDates": [
+        "2027-01-05",
+        "2027-01-08"
+      ],
+      "fromLocalDate": "2027-01-04"
+    },
+    {
+      "id": "V-5TH-NO-MATCH",
+      "anchorLocalDate": "2027-02-01",
+      "localTime": "09:00:00",
+      "rule": {
+        "version": 2,
+        "frequency": "MONTHLY",
+        "interval": 2400,
+        "monthPattern": {
+          "kind": "NTH_WEEKDAY",
+          "ordinal": 5,
+          "weekday": 1
+        }
+      },
+      "expectedLocalDates": [],
+      "limit": 10
+    },
+    {
+      "id": "V-5TH-FINITE-NO-MATCH",
+      "anchorLocalDate": "2027-02-01",
+      "localTime": "09:00:00",
+      "rule": {
+        "version": 2,
+        "frequency": "MONTHLY",
+        "interval": 1,
+        "monthPattern": {
+          "kind": "NTH_WEEKDAY",
+          "ordinal": 5,
+          "weekday": 1
+        },
+        "end": {
+          "kind": "UNTIL_LOCAL_DATE",
+          "date": "2027-02-28"
+        }
+      },
+      "expectedLocalDates": [],
+      "limit": 10
+    },
+    {
+      "id": "V-DST-DAILY-LOCAL",
+      "anchorLocalDate": "2027-03-13",
+      "localTime": "09:30:00",
+      "rule": {
+        "version": 2,
+        "frequency": "DAILY",
+        "interval": 1
+      },
+      "expectedLocalDates": [
+        "2027-03-13",
+        "2027-03-14",
+        "2027-03-15"
+      ],
+      "zoneId": "America/New_York",
+      "expectedUtc": [
+        "2027-03-13T14:30:00Z",
+        "2027-03-14T13:30:00Z",
+        "2027-03-15T13:30:00Z"
+      ]
+    },
+    {
+      "id": "V-LOCAL-SHANGHAI",
+      "anchorLocalDate": "2027-03-15",
+      "localTime": "09:30:00",
+      "rule": {
+        "version": 2,
+        "frequency": "ONCE",
+        "interval": 1
+      },
+      "expectedLocalDates": [
+        "2027-03-15"
+      ],
+      "zoneId": "Asia/Shanghai",
+      "expectedUtc": [
+        "2027-03-15T01:30:00Z"
+      ]
+    }
+  ]
+}
