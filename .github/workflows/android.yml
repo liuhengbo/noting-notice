@@ -55,7 +55,8 @@ jobs:
         working-directory: android
         run: |
           set -o pipefail
-          ./gradlew :reminder-native:testDebugUnitTest :reminder-native:assembleDebugAndroidTest :app:assembleDebug --console=plain | tee ../android-build.log
+          ./gradlew :reminder-native:testDebugUnitTest :reminder-native:assembleDebugAndroidTest :app:assembleDebug \
+            -PreactNativeArchitectures=x86_64 --console=plain | tee ../android-build.log
       - name: Android API 35 instrumentation
         run: |
           set -euo pipefail
