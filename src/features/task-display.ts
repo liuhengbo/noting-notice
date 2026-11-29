@@ -13,39 +13,63 @@ export const occurrenceStatusText: Record<OccurrenceStatus, string> = {
   MISSED: '错过',
 };
 
-let dateFormatters: {
-  dateTime: Intl.DateTimeFormat;
-  time: Intl.DateTimeFormat;
-  date: Intl.DateTimeFormat;
-} | null = null;
+let partsFormatter: Intl.DateTimeFormat | null = null;
 
 export function resetReminderDateFormats() {
-  dateFormatters = null;
+  partsFormatter = null;
 }
 
-function reminderDateFormats() {
-  dateFormatters ??= {
-    dateTime: new Intl.DateTimeFormat(undefined, {
-      dateStyle: 'long',
-      timeStyle: 'short',
-      hourCycle: 'h23',
-    }),
-    time: new Intl.DateTimeFormat(undefined, {
-      hour: '2-digit',
-      minute: '2-digit',
-      hourCycle: 'h23',
-    }),
-    date: new Intl.DateTimeFormat(undefined, { year: 'numeric', month: 'long', day: 'numeric' }),
+function getLocalParts(timestamp: number | Date) {
+  partsFormatter ??= new Intl.DateTimeFormat('en-US', {
+    year: 'numeric',
+    month: 'numeric',
+    day: 'numeric',
+    weekday: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  });
+  const map = new Map(
+    partsFormatter.formatToParts(timestamp).map((part) => [part.type, part.value]),
+  );
+  const weekdayMap: Record<string, string> = {
+    Sun: '日',
+    Mon: '一',
+    Tue: '二',
+    Wed: '三',
+    Thu: '四',
+    Fri: '五',
+    Sat: '六',
   };
-  return dateFormatters;
+  return {
+    year: map.get('year') ?? '',
+    month: map.get('month') ?? '',
+    day: map.get('day') ?? '',
+    hour: map.get('hour') ?? '00',
+    minute: map.get('minute') ?? '00',
+    weekday: weekdayMap[map.get('weekday') ?? ''] ?? '',
+  };
 }
 
-export const formatAlertTime = (timestamp: number) =>
-  reminderDateFormats().dateTime.format(timestamp);
-export const formatReminderClock = (timestamp: number) =>
-  reminderDateFormats().time.format(timestamp);
-export const formatReminderDate = (timestamp: number) =>
-  reminderDateFormats().date.format(timestamp);
+export const formatAlertTime = (timestamp: number) => {
+  const { year, month, day, hour, minute } = getLocalParts(timestamp);
+  return `${year} 年 ${month} 月 ${day} 日 ${hour}:${minute}`;
+};
+
+export const formatReminderClock = (timestamp: number) => {
+  const { hour, minute } = getLocalParts(timestamp);
+  return `${hour}:${minute}`;
+};
+
+export const formatReminderDate = (timestamp: number) => {
+  const { year, month, day } = getLocalParts(timestamp);
+  return `${year} 年 ${month} 月 ${day} 日`;
+};
+
+export const formatHeroDate = (timestamp: number | Date) => {
+  const { year, month, day, weekday } = getLocalParts(timestamp);
+  return `${year} 年 ${month} 月 ${day} 日${weekday ? ` · 星期${weekday}` : ''}`;
+};
 
 export function describeRecurrence({ recurrence, anchorLocalDate }: TaskInput): string {
   const { frequency, interval, byWeekdays, monthPattern, yearPattern, end } = recurrence;

@@ -1,4 +1,5 @@
 import { Temporal } from '@js-temporal/polyfill';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { AppState, Pressable, StyleSheet, View } from 'react-native';
@@ -14,7 +15,17 @@ import {
 import { calendarWeeks } from '../src/domain/calendar';
 import { errorMessage, reminder, type CalendarOccurrence } from '../src/features/native';
 import { occurrenceStatusText } from '../src/features/task-display';
-import { Heading, Hint, Page, Panel, styles } from '../src/features/ui';
+import {
+  Banner,
+  EmptyState,
+  Heading,
+  Hint,
+  Page,
+  Panel,
+  StatusPill,
+  styles,
+  type PillTone,
+} from '../src/features/ui';
 import type { AppTheme } from '../src/theme/theme';
 
 const weekdays = ['一', '二', '三', '四', '五', '六', '日'];
@@ -33,6 +44,14 @@ function entryStatus(item: CalendarOccurrence) {
     if (item.occurrenceId === null) return '已计划';
   }
   return occurrenceStatusText[item.status];
+}
+
+function entryStatusTone(item: CalendarOccurrence): PillTone {
+  if (item.status === 'COMPLETED') return 'positive';
+  if (item.status === 'MISSED') return 'danger';
+  if (item.status === 'SKIPPED') return 'neutral';
+  if (!item.taskEnabled) return 'warning';
+  return 'accent';
 }
 
 export default function CalendarPage() {
@@ -134,40 +153,49 @@ export default function CalendarPage() {
   return (
     <Page>
       <View style={calendar.headingRow}>
-        <Heading>
+        <Text
+          variant="headlineSmall"
+          accessibilityRole="header"
+          style={[styles.heading, { color: tone.text, fontVariant: ['tabular-nums'] }]}
+        >
           {year} 年 {monthNumber} 月
-        </Heading>
+        </Text>
         <View style={styles.row}>
           <IconButton
             icon="chevron-left"
+            mode="outlined"
             accessibilityLabel="上个月"
-            style={calendar.control}
+            style={[calendar.control, { borderColor: tone.divider, backgroundColor: tone.surface }]}
             disabled={year === 1 && monthNumber === 1}
             onPress={() => selectMonth(month.subtract({ months: 1 }))}
           />
           <IconButton
             icon="chevron-right"
+            mode="outlined"
             accessibilityLabel="下个月"
-            style={calendar.control}
+            style={[calendar.control, { borderColor: tone.divider, backgroundColor: tone.surface }]}
             disabled={year === 9999 && monthNumber === 12}
             onPress={() => selectMonth(month.add({ months: 1 }))}
           />
           <Button
-            mode="text"
-            contentStyle={styles.button}
+            mode="contained-tonal"
+            compact
+            contentStyle={calendar.todayButton}
+            style={calendar.todayChip}
             onPress={() => selectMonth(today.toPlainYearMonth(), today)}
           >
             今天
           </Button>
         </View>
       </View>
+
       <View style={[calendar.grid, { backgroundColor: tone.surface, borderColor: tone.divider }]}>
         <View style={calendar.week}>
           {weekdays.map((day) => (
             <Text
               key={day}
               variant="labelMedium"
-              style={[calendar.weekday, { color: tone.muted }]}
+              style={[calendar.weekday, { color: tone.muted, fontWeight: '600' }]}
               accessibilityLabel={`星期${day}`}
             >
               {day}
@@ -184,7 +212,15 @@ export default function CalendarPage() {
               const pending = entries.some(
                 (item) => item.status === 'PENDING' || item.status === 'SNOOZED',
               );
+              const missed = entries.some((item) => item.status === 'MISSED');
               const displayDay = Number(day.slice(-2));
+              const dotColor = chosen
+                ? tone.onAccent
+                : missed
+                  ? tone.danger
+                  : pending
+                    ? tone.accent
+                    : tone.positive;
               return (
                 <Pressable
                   key={day}
@@ -198,22 +234,38 @@ export default function CalendarPage() {
                   style={[
                     calendar.cell,
                     {
-                      backgroundColor: chosen ? tone.subtle : tone.surface,
-                      borderColor: current || chosen ? tone.accent : 'transparent',
+                      backgroundColor: chosen ? tone.accent : current ? tone.subtle : 'transparent',
+                      borderColor: current && !chosen ? tone.accent : 'transparent',
                     },
                   ]}
                 >
-                  <Text variant="bodyMedium" style={{ color: chosen ? tone.accent : tone.text }}>
+                  <Text
+                    variant="bodyMedium"
+                    style={{
+                      color: chosen ? tone.onAccent : current ? tone.accentText : tone.text,
+                      fontWeight: chosen || current ? '700' : '500',
+                      fontVariant: ['tabular-nums'],
+                    }}
+                  >
                     {displayDay}
                   </Text>
                   {entries.length > 0 && (
-                    <Text
-                      accessible={false}
-                      variant="labelSmall"
-                      style={{ color: pending ? tone.accent : tone.positive }}
-                    >
-                      {entries.length <= 99 ? entries.length : '99+'}
-                    </Text>
+                    <View style={calendar.markerRow} accessible={false}>
+                      <View style={[calendar.dot, { backgroundColor: dotColor }]} />
+                      {entries.length > 1 && (
+                        <Text
+                          variant="labelSmall"
+                          style={{
+                            color: dotColor,
+                            fontSize: 10,
+                            fontWeight: '600',
+                            fontVariant: ['tabular-nums'],
+                          }}
+                        >
+                          {entries.length <= 99 ? entries.length : '99+'}
+                        </Text>
+                      )}
+                    </View>
                   )}
                 </Pressable>
               );
@@ -221,50 +273,83 @@ export default function CalendarPage() {
           </View>
         ))}
       </View>
+
       <View style={calendar.headingRow}>
         <Heading>
           {date.month} 月 {date.day} 日 · 星期{weekdays[date.dayOfWeek - 1]}
         </Heading>
         {visible && !visible.error && <Hint>{selectedEntries.length} 项提醒</Hint>}
       </View>
+
       {(!visible || opening) && <ActivityIndicator accessibilityLabel="正在读取期次" />}
+
       {!!(visible?.error || actionError) && (
-        <Panel>
-          <Text accessibilityLiveRegion="polite" style={{ color: tone.danger }}>
-            {actionError || visible?.error}
-          </Text>
-          <Button onPress={() => void reload.current?.()}>重试</Button>
-        </Panel>
+        <Banner
+          variant="danger"
+          message={actionError || visible?.error || ''}
+          actionLabel="重试"
+          onAction={() => void reload.current?.()}
+        />
       )}
+
       {visible && !visible.error && selectedEntries.length === 0 && (
-        <Panel>
-          <Hint>这一天没有提醒。</Hint>
-        </Panel>
+        <EmptyState
+          artwork="list"
+          title="这一天没有提醒"
+          description="点击其他有标记的日期查看排期，或直接新建一条提醒。"
+          actionLabel="新建提醒"
+          onAction={() => router.push('/create')}
+        />
       )}
+
       {selectedEntries.map((item) => {
         const itemKey = item.occurrenceId ?? `${item.segmentId}/${item.nominalLocalDateTime}`;
+        const isAlarm = item.mode === 'ALARM';
         return (
-          <Panel key={itemKey}>
-            <View style={styles.row}>
-              <Text
-                variant="titleMedium"
-                style={{ color: tone.accent, fontVariant: ['tabular-nums'] }}
-              >
-                {item.localDateTime.slice(11, 16)}
+          <Panel key={itemKey} style={calendar.entryCard}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`查看 ${item.title} 的期次`}
+              disabled={opening}
+              onPress={() => void open(item)}
+              style={({ pressed }) => [calendar.entryMain, pressed && { opacity: 0.8 }]}
+            >
+              <View style={calendar.entryTop}>
+                <Text
+                  variant="titleLarge"
+                  style={{
+                    color: tone.accent,
+                    fontWeight: '700',
+                    fontVariant: ['tabular-nums'],
+                  }}
+                >
+                  {item.localDateTime.slice(11, 16)}
+                </Text>
+                <View style={calendar.entryPills}>
+                  <StatusPill
+                    label={isAlarm ? '闹钟' : '普通通知'}
+                    icon={isAlarm ? 'alarm' : 'bell-outline'}
+                    variant={isAlarm ? 'accent' : 'neutral'}
+                  />
+                  <StatusPill label={entryStatus(item)} variant={entryStatusTone(item)} />
+                </View>
+              </View>
+              <Text variant="titleMedium" style={[styles.heading, { color: tone.text }]}>
+                {item.title}
               </Text>
-              <Hint>
-                {item.mode === 'ALARM' ? '闹钟' : '普通通知'} · {entryStatus(item)}
-              </Hint>
-            </View>
-            <Text variant="titleLarge" style={styles.heading}>
-              {item.title}
-            </Text>
-            {item.overrideKind === 'MOVE' && (
-              <Hint>原定 {item.nominalLocalDateTime.replace('T', ' ').slice(0, 16)}</Hint>
-            )}
-            <View style={styles.row}>
+              {item.overrideKind === 'MOVE' && (
+                <View style={calendar.movedRow}>
+                  <MaterialCommunityIcons name="calendar-edit" size={14} color={tone.warning} />
+                  <Text variant="bodySmall" style={{ color: tone.warning }}>
+                    原定 {item.nominalLocalDateTime.replace('T', ' ').slice(0, 16)}
+                  </Text>
+                </View>
+              )}
+            </Pressable>
+            <View style={[calendar.entryActions, { borderTopColor: tone.divider }]}>
               <Button
-                mode="outlined"
+                mode="text"
+                compact
                 contentStyle={styles.button}
                 disabled={opening}
                 accessibilityLabel={`查看 ${item.title} 的期次`}
@@ -274,6 +359,8 @@ export default function CalendarPage() {
               </Button>
               {item.taskLifecycle === 'ACTIVE' && (
                 <Button
+                  mode="contained-tonal"
+                  compact
                   contentStyle={styles.button}
                   disabled={opening}
                   accessibilityLabel={`编辑 ${item.title} 的期次`}
@@ -286,6 +373,7 @@ export default function CalendarPage() {
           </Panel>
         );
       })}
+
       <Portal>
         <Dialog visible={editing !== null} onDismiss={() => setEditing(null)}>
           <Dialog.Title>编辑范围</Dialog.Title>
@@ -338,18 +426,50 @@ const calendar = StyleSheet.create({
     justifyContent: 'space-between',
     gap: 8,
   },
-  control: { width: 48, height: 48, margin: 0 },
-  scopeOptions: { gap: 8 },
-  grid: { borderWidth: 1, borderRadius: 18, paddingHorizontal: 5, paddingVertical: 10, gap: 3 },
-  week: { flexDirection: 'row', gap: 2 },
+  control: { width: 44, height: 44, margin: 0, borderRadius: 12 },
+  todayChip: { borderRadius: 12 },
+  todayButton: { minHeight: 44, paddingHorizontal: 6 },
+  scopeOptions: { gap: 10 },
+  grid: { borderWidth: 1, borderRadius: 22, paddingHorizontal: 8, paddingVertical: 12, gap: 4 },
+  week: { flexDirection: 'row', gap: 3 },
   weekday: { flex: 1, textAlign: 'center', paddingVertical: 6 },
   cell: {
     flex: 1,
     minHeight: 48,
     borderWidth: 1,
     borderColor: 'transparent',
-    borderRadius: 10,
+    borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
+    gap: 2,
+  },
+  markerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+  },
+  dot: {
+    width: 5,
+    height: 5,
+    borderRadius: 999,
+  },
+  entryCard: { padding: 0, gap: 0, overflow: 'hidden' },
+  entryMain: { padding: 16, gap: 6 },
+  entryTop: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  entryPills: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  movedRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  entryActions: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    gap: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderTopWidth: StyleSheet.hairlineWidth,
   },
 });

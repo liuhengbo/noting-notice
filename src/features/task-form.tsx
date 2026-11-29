@@ -1,7 +1,8 @@
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { randomUUID } from 'expo-crypto';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, View } from 'react-native';
 import {
   ActivityIndicator,
   Button,
@@ -10,14 +11,15 @@ import {
   Switch,
   Text,
   TextInput,
+  useTheme,
 } from 'react-native-paper';
 import type { ReminderMode, TaskInput } from '../../contracts/domain';
-import { localFields, onceTask, taskFormSchema } from '../domain/task-input';
+import { makeAlertDraft, serializeAlertDraft } from '../domain/alert-config';
 import { encodeCreateDraft, type CreateDraftValues } from '../domain/create-draft';
 import { recurrenceSchema } from '../domain/recurrence';
-import { makeAlertDraft, serializeAlertDraft } from '../domain/alert-config';
+import { localFields, onceTask, taskFormSchema } from '../domain/task-input';
+import type { AppTheme } from '../theme/theme';
 import { AlertOptions } from './alert-options';
-import { initialRecurrence, recurrenceDraft, ruleFromDraft, RuleForm } from './recurrence-form';
 import {
   errorMessage,
   reminder,
@@ -28,8 +30,9 @@ import {
   type PreviewItem,
   type TaskLabels,
 } from './native';
+import { initialRecurrence, recurrenceDraft, ruleFromDraft, RuleForm } from './recurrence-form';
 import { formatAlertTime } from './task-display';
-import { Heading, Hint, Page, Panel, styles } from './ui';
+import { Banner, Heading, Hint, IconBadge, Page, Panel, StatusPill, styles } from './ui';
 import { pickWallPart } from './wall-time-picker';
 
 function suggestedTime() {
@@ -59,6 +62,7 @@ export function TaskForm({
   edit?: EditOptions;
   createDraft?: DraftSnapshot;
 }) {
+  const { tone } = useTheme<AppTheme>();
   const [values, setValues] = useState<CreateDraftValues>(
     () =>
       createDraft?.values ?? {
@@ -340,26 +344,53 @@ export function TaskForm({
     );
   }
 
+  const modes: {
+    value: ReminderMode;
+    label: string;
+    desc: string;
+    icon: 'bell-outline' | 'alarm';
+  }[] = [
+    {
+      value: 'NOTIFICATION',
+      label: '普通通知',
+      desc: '安静推送系统通知，不持续响铃',
+      icon: 'bell-outline',
+    },
+    {
+      value: 'ALARM',
+      label: '闹钟响铃',
+      desc: '持续响铃与振动，锁屏强提醒',
+      icon: 'alarm',
+    },
+  ];
+
   return (
     <Page>
       {edit && (
-        <Panel>
-          <Heading>{split ? '本期及以后' : '所有期次'}</Heading>
-          <Hint>
-            {split
+        <Banner
+          variant="accent"
+          icon="information-outline"
+          title={split ? '编辑范围：本期及以后' : '编辑范围：所有期次'}
+          message={
+            split
               ? '以这一期的原定日期为分界，调整此后的周期和时间。'
-              : '可更新任务资料和整体规则。已完成与已跳过的历史保留原始记录。'}
-          </Hint>
-          {!initial?.enabled && <Hint>计划已暂停，恢复后才会触发提醒。</Hint>}
-        </Panel>
+              : '可更新任务资料和整体规则。已完成与已跳过的历史保留原始记录。'
+          }
+        />
+      )}
+      {edit && !initial?.enabled && (
+        <Banner variant="warning" message="计划当前已暂停，恢复后才会触发提醒。" />
       )}
       {!split && (
         <Panel>
-          <Heading>要提醒什么？</Heading>
-          {createDraft?.values != null && <Hint>已恢复上次的草稿</Hint>}
+          <View style={formStyles.headerRow}>
+            <Heading>要提醒什么？</Heading>
+            {createDraft?.values != null && <StatusPill label="已恢复草稿" variant="accent" />}
+          </View>
           <TextInput
             mode="outlined"
             label="标题"
+            placeholder="例如：交房租、保险续费、吃药"
             value={title}
             onChangeText={(title) => updateValues({ title })}
             error={field === 'title'}
@@ -373,9 +404,11 @@ export function TaskForm({
           <TextInput
             mode="outlined"
             label="备注（可选）"
+            placeholder="补充细节、金额或操作步骤"
             value={note}
             onChangeText={(note) => updateValues({ note })}
             multiline
+            numberOfLines={3}
             error={field === 'note'}
             editable={!busy}
           />
@@ -386,63 +419,133 @@ export function TaskForm({
           )}
         </Panel>
       )}
+
       <Panel>
-        <Heading>提醒时间</Heading>
-        <View style={styles.row}>
-          <Button
-            mode="outlined"
-            contentStyle={styles.button}
+        <View style={formStyles.headerRow}>
+          <Heading>提醒时间</Heading>
+          <Hint>设备当地时间</Hint>
+        </View>
+        <View style={formStyles.pickerRow}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`选择日期 ${wall.anchorLocalDate}`}
             disabled={busy}
             onPress={() => pick('date')}
-            accessibilityLabel={`选择日期 ${wall.anchorLocalDate}`}
+            style={({ pressed }) => [
+              formStyles.pickerTile,
+              { backgroundColor: tone.elevated, borderColor: tone.divider },
+              pressed && { opacity: 0.78 },
+            ]}
           >
-            {wall.anchorLocalDate}
-          </Button>
-          <Button
-            mode="outlined"
-            contentStyle={styles.button}
+            <View style={formStyles.pickerTileHead}>
+              <MaterialCommunityIcons name="calendar-month-outline" size={16} color={tone.accent} />
+              <Text variant="labelMedium" style={{ color: tone.muted }}>
+                日期
+              </Text>
+            </View>
+            <Text
+              variant="titleMedium"
+              style={{ color: tone.text, fontWeight: '700', fontVariant: ['tabular-nums'] }}
+            >
+              {wall.anchorLocalDate}
+            </Text>
+          </Pressable>
+
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`选择时间 ${wall.localTime.slice(0, 5)}`}
             disabled={busy}
             onPress={() => pick('time')}
-            accessibilityLabel={`选择时间 ${wall.localTime.slice(0, 5)}`}
+            style={({ pressed }) => [
+              formStyles.pickerTile,
+              { backgroundColor: tone.elevated, borderColor: tone.divider },
+              pressed && { opacity: 0.78 },
+            ]}
           >
-            {wall.localTime.slice(0, 5)}
-          </Button>
+            <View style={formStyles.pickerTileHead}>
+              <MaterialCommunityIcons name="clock-outline" size={16} color={tone.accent} />
+              <Text variant="labelMedium" style={{ color: tone.muted }}>
+                时间
+              </Text>
+            </View>
+            <Text
+              variant="titleLarge"
+              style={{ color: tone.accent, fontWeight: '700', fontVariant: ['tabular-nums'] }}
+            >
+              {wall.localTime.slice(0, 5)}
+            </Text>
+          </Pressable>
         </View>
-        <Hint>设备当地时间</Hint>
       </Panel>
+
       {!split && (
         <Panel>
-          <Text variant="titleMedium" accessibilityRole="header" style={styles.heading}>
-            提醒方式
-          </Text>
-          <SegmentedButtons
-            value={mode}
-            onValueChange={(value) => updateValues({ mode: value as ReminderMode })}
-            buttons={[
-              { value: 'NOTIFICATION', label: '普通通知', disabled: busy, style: styles.button },
-              { value: 'ALARM', label: '闹钟', disabled: busy, style: styles.button },
-            ]}
-          />
+          <Heading>提醒方式</Heading>
+          <View style={formStyles.modeGrid}>
+            {modes.map((option) => {
+              const selected = mode === option.value;
+              return (
+                <Pressable
+                  key={option.value}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected, checked: selected }}
+                  accessibilityLabel={option.label}
+                  disabled={busy}
+                  onPress={() => updateValues({ mode: option.value })}
+                  style={({ pressed }) => [
+                    formStyles.modeCard,
+                    {
+                      backgroundColor: selected ? tone.subtle : tone.elevated,
+                      borderColor: selected ? tone.accent : tone.divider,
+                    },
+                    pressed && { opacity: 0.82 },
+                  ]}
+                >
+                  <IconBadge
+                    icon={option.icon}
+                    variant={selected ? 'accent' : 'neutral'}
+                    size={36}
+                  />
+                  <Text
+                    variant="titleSmall"
+                    style={{
+                      color: selected ? tone.accentText : tone.text,
+                      fontWeight: '600',
+                    }}
+                  >
+                    {option.label}
+                  </Text>
+                  <Text variant="bodySmall" style={{ color: tone.muted, lineHeight: 17 }}>
+                    {option.desc}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
           <Hint>
             {mode === 'ALARM'
-              ? '响铃、振动和重响间隔按提醒设置执行。'
+              ? '响铃时长、振动和未完成自动重响按提醒设置执行。'
               : alertDraft.repeatNotification
                 ? '本期未完成时按所选间隔重复通知。'
-                : '默认发送一次系统通知。可在高级提醒设置启用重复。'}
+                : '默认发送一次系统通知。可在下方高级提醒设置开启重复。'}
           </Hint>
         </Panel>
       )}
+
       <RuleForm
         value={rule}
         date={calendarDate}
         onChange={(rule) => updateValues({ rule })}
         onPreview={edit ? undefined : showPreview}
       />
+
       {!split && (
         <Panel>
           <Button
             mode={organizing ? 'contained-tonal' : 'outlined'}
+            icon={organizing ? 'chevron-up' : 'tag-outline'}
             contentStyle={styles.button}
+            style={formStyles.roundedButton}
             accessibilityState={{ expanded: organizing }}
             onPress={() => setOrganizing((open) => !open)}
           >
@@ -520,11 +623,14 @@ export function TaskForm({
           )}
         </Panel>
       )}
+
       {!split && (
         <Panel>
           <Button
             mode={advancedAlerts ? 'contained-tonal' : 'outlined'}
+            icon={advancedAlerts ? 'chevron-up' : 'tune'}
             contentStyle={styles.button}
+            style={formStyles.roundedButton}
             accessibilityState={{ expanded: advancedAlerts }}
             onPress={() => {
               setAlertLoadError('');
@@ -535,6 +641,7 @@ export function TaskForm({
           </Button>
         </Panel>
       )}
+
       {advancedAlerts && alertDefaults && !split && (
         <AlertOptions
           value={alertDraft}
@@ -543,22 +650,22 @@ export function TaskForm({
           onChange={(alertDraft) => updateValues({ alertDraft })}
         />
       )}
+
       {advancedAlerts &&
         !alertDefaults &&
         (alertLoadError ? (
-          <Panel>
-            <HelperText type="error" visible>
-              {alertLoadError}
-            </HelperText>
-          </Panel>
+          <Banner variant="danger" message={alertLoadError} />
         ) : (
           <ActivityIndicator accessibilityLabel="正在读取提醒默认值" />
         ))}
+
       {edit && (
         <Panel>
           <Heading>已有未完成期次</Heading>
-          <View style={styles.row}>
-            <Text variant="bodyLarge">同时替换已到期未完成的期次</Text>
+          <View style={formStyles.switchRow}>
+            <Text variant="bodyLarge" style={{ flex: 1, color: tone.text }}>
+              同时替换已到期未完成的期次
+            </Text>
             <Switch
               value={includeExisting}
               disabled={busy}
@@ -576,6 +683,7 @@ export function TaskForm({
           </Hint>
         </Panel>
       )}
+
       {editPreview && (
         <Panel>
           <Heading>修改影响</Heading>
@@ -594,27 +702,47 @@ export function TaskForm({
           )}
         </Panel>
       )}
+
       {!!dates.length && (
         <Panel>
-          <Heading>{edit ? '新安排的期次' : '接下来的期次'}</Heading>
-          {dates.map(({ cycleKey, utcMs }) => (
-            <Hint key={cycleKey}>{formatAlertTime(utcMs)}</Hint>
-          ))}
+          <Heading>{edit ? '新安排的期次' : '接下来的期次预览'}</Heading>
+          <View style={formStyles.previewList}>
+            {dates.map(({ cycleKey, utcMs }, index) => (
+              <View key={cycleKey} style={formStyles.previewRow}>
+                <View style={[formStyles.previewIndex, { backgroundColor: tone.subtle }]}>
+                  <Text
+                    variant="labelSmall"
+                    style={{
+                      color: tone.accentText,
+                      fontWeight: '700',
+                      fontVariant: ['tabular-nums'],
+                    }}
+                  >
+                    {index + 1}
+                  </Text>
+                </View>
+                <Text
+                  variant="bodyMedium"
+                  style={{ color: tone.text, fontVariant: ['tabular-nums'] }}
+                >
+                  {formatAlertTime(utcMs)}
+                </Text>
+              </View>
+            ))}
+          </View>
         </Panel>
       )}
+
       {!!error && field !== 'title' && field !== 'note' && (
-        <HelperText type="error" visible accessibilityLiveRegion="polite">
-          {error}
-        </HelperText>
+        <Banner variant="danger" message={error} />
       )}
-      {!!draftError && (
-        <HelperText type="error" visible accessibilityLiveRegion="polite">
-          {draftError}
-        </HelperText>
-      )}
+      {!!draftError && <Banner variant="danger" message={draftError} />}
+
       <Button
         mode="contained"
+        icon={edit ? (editPreview ? 'check' : 'eye-outline') : 'check'}
         contentStyle={styles.button}
+        style={formStyles.roundedButton}
         loading={busy}
         disabled={busy}
         onPress={edit ? confirmEdit : save}
@@ -629,3 +757,70 @@ export function TaskForm({
     </Page>
   );
 }
+
+const formStyles = StyleSheet.create({
+  headerRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  pickerRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 12,
+  },
+  pickerTile: {
+    flex: 1,
+    minWidth: 136,
+    minHeight: 72,
+    borderRadius: 16,
+    borderWidth: 1,
+    padding: 14,
+    justifyContent: 'center',
+    gap: 6,
+  },
+  pickerTileHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  modeGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 12,
+  },
+  modeCard: {
+    flex: 1,
+    minWidth: 136,
+    borderRadius: 16,
+    borderWidth: 1.5,
+    padding: 14,
+    gap: 8,
+  },
+  switchRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+  },
+  previewList: {
+    gap: 8,
+  },
+  previewRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  previewIndex: {
+    width: 24,
+    height: 24,
+    borderRadius: 999,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  roundedButton: {
+    borderRadius: 14,
+  },
+});

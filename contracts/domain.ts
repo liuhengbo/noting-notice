@@ -105,6 +105,9 @@ export interface CapabilitySnapshot {
   notifications:'GRANTED'|'DENIED'|'NOT_APPLICABLE';
   exactAlarm:'GRANTED'|'DENIED'|'NOT_APPLICABLE';
   fullScreenIntent:'GRANTED'|'DENIED'|'NOT_APPLICABLE';
+  lockScreenDisplay?:'GRANTED'|'DENIED'|'UNKNOWN'|'NOT_APPLICABLE';
+  backgroundPopup?:'GRANTED'|'DENIED'|'UNKNOWN'|'NOT_APPLICABLE';
+  autoStart?:'GRANTED'|'DENIED'|'UNKNOWN'|'NOT_APPLICABLE';
   canPlayAudio:boolean;
   needsBatteryOptimizationHint:boolean;
   knownLimitations:string[];

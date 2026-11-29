@@ -1,6 +1,7 @@
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { memo, useCallback, useDeferredValue, useMemo, useRef, useState } from 'react';
-import { FlatList, ScrollView, StyleSheet, View } from 'react-native';
+import { FlatList, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import {
   ActivityIndicator,
   Button,
@@ -21,8 +22,14 @@ import {
   statuses,
   type TaskFilters,
 } from '../src/features/task-selection';
-import { Heading, Hint, Panel, styles } from '../src/features/ui';
+import { Banner, EmptyState, Hint, StatusPill, styles, type PillTone } from '../src/features/ui';
 import type { AppTheme } from '../src/theme/theme';
+
+function statusTone(task: TaskSummary): PillTone {
+  if (task.lifecycle === 'DELETED') return 'danger';
+  if (task.lifecycle === 'TERMINATED') return 'neutral';
+  return task.input.enabled ? 'positive' : 'warning';
+}
 
 const TaskCard = memo(function TaskCard({
   task,
@@ -38,45 +45,103 @@ const TaskCard = memo(function TaskCard({
   onSelect: (taskId: string) => void;
 }) {
   const { tone } = useTheme<AppTheme>();
+  const isAlarm = task.input.mode === 'ALARM';
   const when =
     task.nextAlertAtMs === null ? '暂无计划触发' : `下次 ${formatAlertTime(task.nextAlertAtMs)}`;
+
   return (
-    <Panel>
-      <View style={styles.row}>
-        <Text variant="labelLarge" style={{ color: tone.accent }}>
-          {taskStatus(task)}
-        </Text>
-        <Hint>{task.input.mode === 'ALARM' ? '闹钟' : '普通通知'}</Hint>
-        {task.input.priority === 'IMPORTANT' && <Hint>重要</Hint>}
-        {task.categoryName && <Hint>{task.categoryName}</Hint>}
+    <View
+      style={[
+        list.card,
+        {
+          backgroundColor: tone.surface,
+          borderColor: selected ? tone.accent : tone.divider,
+        },
+      ]}
+    >
+      <View style={list.cardTopRow}>
+        <View style={list.pills}>
+          <StatusPill label={taskStatus(task)} variant={statusTone(task)} />
+          <StatusPill
+            label={isAlarm ? '闹钟' : '普通通知'}
+            icon={isAlarm ? 'alarm' : 'bell-outline'}
+            variant={isAlarm ? 'accent' : 'neutral'}
+          />
+          {task.input.priority === 'IMPORTANT' && (
+            <StatusPill label="重要" icon="star-outline" variant="warning" />
+          )}
+          {task.categoryName && (
+            <StatusPill label={task.categoryName} icon="folder-outline" variant="neutral" />
+          )}
+        </View>
       </View>
+
       <Text
-        variant="titleLarge"
-        style={styles.heading}
+        variant="titleMedium"
+        style={[list.cardTitle, { color: tone.text }]}
         accessibilityRole="header"
         accessibilityLabel={task.input.title}
         numberOfLines={2}
       >
         {task.input.title}
       </Text>
-      <Hint>{describeRecurrence(task.input)}</Hint>
-      <Hint>{when}</Hint>
+
+      <View style={list.metaGroup}>
+        <View style={list.metaRow}>
+          <MaterialCommunityIcons name="repeat" size={14} color={tone.muted} />
+          <Text variant="bodySmall" style={{ color: tone.muted, flex: 1 }}>
+            {describeRecurrence(task.input)}
+          </Text>
+        </View>
+        <View style={list.metaRow}>
+          <MaterialCommunityIcons name="clock-outline" size={14} color={tone.accent} />
+          <Text
+            variant="bodySmall"
+            style={{ color: tone.accent, fontVariant: ['tabular-nums'], flex: 1 }}
+          >
+            {when}
+          </Text>
+        </View>
+      </View>
+
       {task.input.tagIds.length > 0 && (
         <View style={styles.row}>
-          {task.input.tagIds.map((id) => tags.has(id) && <Hint key={id}>#{tags.get(id)}</Hint>)}
+          {task.input.tagIds.map(
+            (id) =>
+              tags.has(id) && (
+                <View key={id} style={[list.tagChip, { backgroundColor: tone.elevated }]}>
+                  <Text variant="labelSmall" style={{ color: tone.muted }}>
+                    #{tags.get(id)}
+                  </Text>
+                </View>
+              ),
+          )}
         </View>
       )}
+
       {selected === null ? (
-        <Button
-          mode="outlined"
-          contentStyle={styles.button}
-          disabled={busy}
+        <Pressable
+          accessibilityRole="button"
           accessibilityLabel={`管理 ${task.input.title}`}
+          disabled={busy}
           onPress={() => router.push({ pathname: '/task/[id]', params: { id: task.id } })}
           onLongPress={() => onSelect(task.id)}
+          style={({ pressed }) => [
+            list.manageLink,
+            { backgroundColor: tone.elevated },
+            pressed && { opacity: 0.78 },
+          ]}
         >
-          打开计划
-        </Button>
+          <Text variant="labelLarge" style={{ color: tone.accent, fontWeight: '600' }}>
+            查看与管理计划
+          </Text>
+          <MaterialCommunityIcons
+            name="chevron-right"
+            size={18}
+            color={tone.accent}
+            accessible={false}
+          />
+        </Pressable>
       ) : (
         <Checkbox.Item
           label={selected ? '已选择' : '选择'}
@@ -88,12 +153,15 @@ const TaskCard = memo(function TaskCard({
           style={[
             styles.button,
             list.selection,
-            { borderColor: tone.outline, backgroundColor: selected ? tone.subtle : tone.surface },
+            {
+              borderColor: selected ? tone.accent : tone.outline,
+              backgroundColor: selected ? tone.subtle : tone.elevated,
+            },
           ]}
           onPress={() => onSelect(task.id)}
         />
       )}
-    </Panel>
+    </View>
   );
 });
 
@@ -179,8 +247,8 @@ export default function Tasks() {
     options: { value: TaskFilters[K]; label: string }[],
   ) {
     return (
-      <View style={list.header}>
-        <Text variant="titleMedium" accessibilityRole="header">
+      <View style={list.filterSection}>
+        <Text variant="titleSmall" accessibilityRole="header" style={{ fontWeight: '600' }}>
           {title}
         </Text>
         <View style={styles.row}>
@@ -208,37 +276,65 @@ export default function Tasks() {
         clearAccessibilityLabel="清除搜索"
         value={search}
         onChangeText={setSearch}
+        elevation={0}
+        style={[list.searchBar, { backgroundColor: tone.surface, borderColor: tone.divider }]}
       />
-      <View style={styles.row}>
-        {statuses.map((option) => (
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={list.statusStrip}
+      >
+        {statuses.map((option) => {
+          const active = option === filters.status;
+          return (
+            <Pressable
+              key={option}
+              accessibilityRole="button"
+              accessibilityState={{ selected: active }}
+              onPress={() => change('status', option)}
+              style={[
+                list.statusTab,
+                {
+                  backgroundColor: active ? tone.accent : tone.surface,
+                  borderColor: active ? tone.accent : tone.divider,
+                },
+              ]}
+            >
+              <Text
+                variant="labelLarge"
+                style={{
+                  color: active ? tone.onAccent : tone.muted,
+                  fontWeight: '600',
+                }}
+              >
+                {option}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
+      <View style={list.toolbar}>
+        <View style={styles.row}>
           <Button
-            key={option}
-            mode={option === filters.status ? 'contained-tonal' : 'text'}
+            mode={filterCount > 0 ? 'contained-tonal' : 'outlined'}
+            icon="tune-variant"
             contentStyle={styles.button}
-            compact
-            accessibilityState={{ selected: option === filters.status }}
-            onPress={() => change('status', option)}
+            style={list.toolButton}
+            disabled={batchBusy}
+            onPress={() => setShowFilters(true)}
           >
-            {option}
+            筛选和排序{filterCount ? ` · ${filterCount}` : ''}
           </Button>
-        ))}
-      </View>
-      <View style={styles.row}>
-        <Button
-          mode="outlined"
-          contentStyle={styles.button}
-          disabled={batchBusy}
-          onPress={() => setShowFilters(true)}
-        >
-          筛选和排序{filterCount ? ` · ${filterCount}` : ''}
-        </Button>
-        <Button
-          contentStyle={styles.button}
-          disabled={!tasks || batchBusy}
-          onPress={() => setSelected(selected === null ? new Set() : null)}
-        >
-          {selected === null ? '批量编辑' : '退出批量选择'}
-        </Button>
+          <Button
+            mode={selected !== null ? 'contained-tonal' : 'text'}
+            icon={selected === null ? 'checkbox-multiple-outline' : 'close'}
+            contentStyle={styles.button}
+            disabled={!tasks || batchBusy}
+            onPress={() => setSelected(selected === null ? new Set() : null)}
+          >
+            {selected === null ? '批量编辑' : '退出批量选择'}
+          </Button>
+        </View>
         {tasks && <Hint>{visible.length} 项任务</Hint>}
       </View>
       {selected !== null && (
@@ -254,12 +350,7 @@ export default function Tasks() {
         />
       )}
       {!!error && (
-        <Panel>
-          <Text accessibilityLiveRegion="polite" style={{ color: tone.danger }}>
-            {error}
-          </Text>
-          <Button onPress={load}>重试</Button>
-        </Panel>
+        <Banner variant="danger" message={error} actionLabel="重试" onAction={() => void load()} />
       )}
       {!tasks && !error && <ActivityIndicator accessibilityLabel="正在读取任务" />}
     </View>
@@ -275,30 +366,28 @@ export default function Tasks() {
         keyExtractor={(task) => task.id}
         contentContainerStyle={[styles.scroll, list.content]}
         keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
         ListHeaderComponent={controls}
         ListEmptyComponent={
           tasks && !error ? (
-            <Panel>
-              <Heading>{filtered ? '没有匹配的提醒' : '还没有提醒'}</Heading>
-              {filtered ? (
-                <Button
-                  onPress={() => {
-                    setFilters(defaultFilters);
-                    setSearch('');
-                  }}
-                >
-                  清除筛选
-                </Button>
-              ) : (
-                <Button
-                  mode="contained"
-                  contentStyle={styles.button}
-                  onPress={() => router.push('/create')}
-                >
-                  新建提醒
-                </Button>
-              )}
-            </Panel>
+            <EmptyState
+              artwork="list"
+              title={filtered ? '没有匹配的提醒' : '还没有提醒计划'}
+              description={
+                filtered
+                  ? '试试调整筛选条件或清空搜索关键词。'
+                  : '创建一次性或周期性提醒，所有计划都会在这里井然有序地呈现。'
+              }
+              actionLabel={filtered ? '清除筛选' : '新建提醒'}
+              onAction={() => {
+                if (filtered) {
+                  setFilters(defaultFilters);
+                  setSearch('');
+                } else {
+                  router.push('/create');
+                }
+              }}
+            />
           ) : undefined
         }
         ItemSeparatorComponent={() => <View style={list.separator} />}
@@ -367,7 +456,61 @@ export default function Tasks() {
 const list = StyleSheet.create({
   content: { width: '100%', maxWidth: 680, alignSelf: 'center' },
   header: { gap: 12, marginBottom: 16 },
+  searchBar: { borderRadius: 16, borderWidth: 1 },
+  statusStrip: { flexDirection: 'row', gap: 8, paddingVertical: 2 },
+  statusTab: {
+    minHeight: 42,
+    paddingHorizontal: 16,
+    borderRadius: 999,
+    borderWidth: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  toolbar: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  toolButton: { borderRadius: 12 },
   separator: { height: 12 },
+  card: {
+    borderRadius: 20,
+    borderWidth: 1,
+    padding: 16,
+    gap: 10,
+  },
+  cardTopRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  pills: {
+    flex: 1,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+  },
+  cardTitle: { fontWeight: '600', lineHeight: 24 },
+  metaGroup: { gap: 4 },
+  metaRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  tagChip: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 8,
+  },
+  manageLink: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    minHeight: 44,
+    paddingHorizontal: 14,
+    borderRadius: 12,
+    marginTop: 2,
+  },
   selection: { borderRadius: 12, borderWidth: 1, overflow: 'hidden' },
-  filterContent: { paddingVertical: 12 },
+  filterContent: { paddingVertical: 12, gap: 16 },
+  filterSection: { gap: 8 },
 });

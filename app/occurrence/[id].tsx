@@ -1,29 +1,55 @@
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { randomUUID } from 'expo-crypto';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Alert, View } from 'react-native';
-import { ActivityIndicator, Button, Dialog, Portal, Text, TextInput } from 'react-native-paper';
+import { Alert, StyleSheet, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Button,
+  Dialog,
+  Portal,
+  Text,
+  TextInput,
+  useTheme,
+} from 'react-native-paper';
+import { resolveWallTime } from '../../src/domain/recurrence';
+import { localFields, wallTimeString, type WallTime } from '../../src/domain/task-input';
 import {
   errorMessage,
   reminder,
   scheduleMessage,
-  type ReminderItem,
   type OccurrenceOverride,
+  type ReminderItem,
 } from '../../src/features/native';
-import { resolveWallTime } from '../../src/domain/recurrence';
+import { formatAlertTime, occurrenceStatusText } from '../../src/features/task-display';
+import {
+  Banner,
+  Heading,
+  Hint,
+  Page,
+  Panel,
+  StatusPill,
+  styles,
+  type PillTone,
+} from '../../src/features/ui';
 import { pickWallPart } from '../../src/features/wall-time-picker';
-import { localFields, wallTimeString, type WallTime } from '../../src/domain/task-input';
-import { occurrenceStatusText } from '../../src/features/task-display';
-import { Heading, Hint, Page, Panel, styles } from '../../src/features/ui';
+import type { AppTheme } from '../../src/theme/theme';
 
-const format = (epoch: number) =>
-  new Intl.DateTimeFormat(undefined, {
-    dateStyle: 'long',
-    timeStyle: 'short',
-    hourCycle: 'h23',
-  }).format(epoch);
+function statusTone(status: ReminderItem['status']): PillTone {
+  switch (status) {
+    case 'COMPLETED':
+      return 'positive';
+    case 'MISSED':
+      return 'danger';
+    case 'SKIPPED':
+      return 'neutral';
+    default:
+      return 'accent';
+  }
+}
 
 export default function Occurrence() {
+  const { tone } = useTheme<AppTheme>();
   const { id, scope } = useLocalSearchParams<{ id: string; scope?: string }>();
   const [item, setItem] = useState<ReminderItem | null | undefined>(undefined);
   const [error, setError] = useState('');
@@ -116,13 +142,10 @@ export default function Occurrence() {
   const canEditOnce =
     item?.taskEnabled && item.taskLifecycle === 'ACTIVE' && item.status !== 'COMPLETED';
   const singleEdit = scope === 'single';
+
   return (
     <Page>
-      {!!error && (
-        <Panel>
-          <Text accessibilityLiveRegion="polite">{error}</Text>
-        </Panel>
-      )}
+      {!!error && <Banner variant="warning" message={error} />}
       {item === undefined && !error && <ActivityIndicator accessibilityLabel="正在读取提醒" />}
       {item === null && (
         <Panel>
@@ -131,21 +154,59 @@ export default function Occurrence() {
       )}
       {item && (
         <Panel>
-          <Hint>
-            {item.mode === 'ALARM' ? '闹钟' : '普通通知'} · {occurrenceStatusText[item.status]}
-          </Hint>
-          <Heading>{item.title}</Heading>
-          <Text variant="bodyLarge">原定 {format(item.nominalDueAtMs)}</Text>
-          {item.overrideKind === 'MOVE' && <Hint>改期至 {format(item.dueAtMs)}</Hint>}
-          {item.nextAlertAtMs !== null && <Hint>下次提醒 {format(item.nextAlertAtMs)}</Hint>}
-          {item.completedAtMs !== null && <Hint>完成于 {format(item.completedAtMs)}</Hint>}
-          {item.skippedAtMs !== null && <Hint>跳过于 {format(item.skippedAtMs)}</Hint>}
-          {!!item.skipReason && <Hint>跳过原因 · {item.skipReason}</Hint>}
-          {!!item.note && <Text variant="bodyMedium">{item.note}</Text>}
-          {item.taskLifecycle === 'ACTIVE' && !item.taskEnabled && <Hint>计划已暂停。</Hint>}
+          <View style={styles.row}>
+            <StatusPill
+              label={item.mode === 'ALARM' ? '闹钟' : '普通通知'}
+              icon={item.mode === 'ALARM' ? 'alarm' : 'bell-outline'}
+              variant={item.mode === 'ALARM' ? 'accent' : 'neutral'}
+            />
+            <StatusPill
+              label={occurrenceStatusText[item.status]}
+              variant={statusTone(item.status)}
+            />
+          </View>
+          <Text
+            variant="headlineSmall"
+            accessibilityRole="header"
+            style={[styles.heading, { color: tone.text }]}
+          >
+            {item.title}
+          </Text>
+          <View style={occStyles.metaList}>
+            <View style={occStyles.metaRow}>
+              <MaterialCommunityIcons name="calendar-clock" size={16} color={tone.accent} />
+              <Text
+                variant="bodyLarge"
+                style={{ color: tone.text, fontVariant: ['tabular-nums'], flex: 1 }}
+              >
+                原定 {formatAlertTime(item.nominalDueAtMs)}
+              </Text>
+            </View>
+            {item.overrideKind === 'MOVE' && <Hint>改期至 {formatAlertTime(item.dueAtMs)}</Hint>}
+            {item.nextAlertAtMs !== null && (
+              <Hint>下次提醒 {formatAlertTime(item.nextAlertAtMs)}</Hint>
+            )}
+            {item.completedAtMs !== null && (
+              <Hint>完成于 {formatAlertTime(item.completedAtMs)}</Hint>
+            )}
+            {item.skippedAtMs !== null && <Hint>跳过于 {formatAlertTime(item.skippedAtMs)}</Hint>}
+            {!!item.skipReason && <Hint>跳过原因 · {item.skipReason}</Hint>}
+          </View>
+          {!!item.note && (
+            <View style={[occStyles.noteBox, { backgroundColor: tone.elevated }]}>
+              <Text variant="bodyMedium" style={{ color: tone.text, lineHeight: 21 }}>
+                {item.note}
+              </Text>
+            </View>
+          )}
+          {item.taskLifecycle === 'ACTIVE' && !item.taskEnabled && (
+            <Banner variant="warning" message="所属计划当前已暂停。" />
+          )}
           <Button
             mode="outlined"
+            icon="format-list-bulleted"
             contentStyle={styles.button}
+            style={occStyles.btn}
             onPress={() => router.push({ pathname: '/task/[id]', params: { id: item.taskId } })}
           >
             查看整个计划
@@ -153,20 +214,20 @@ export default function Occurrence() {
         </Panel>
       )}
       {singleEdit && item && !canEditOnce && (
-        <Panel>
-          <Hint>本期目前无法改期或跳过。</Hint>
-        </Panel>
+        <Banner variant="warning" message="本期目前无法改期或跳过。" />
       )}
       {!singleEdit && canComplete && (
         <Panel>
           <Button
             mode="contained"
+            icon="check"
             contentStyle={styles.button}
+            style={occStyles.btn}
             disabled={busy}
             loading={busy}
             onPress={() => mutate()}
           >
-            完成
+            完成本期
           </Button>
           {canAct && (
             <>
@@ -177,6 +238,7 @@ export default function Occurrence() {
                     key={minutes}
                     mode="outlined"
                     contentStyle={styles.button}
+                    style={occStyles.btn}
                     disabled={busy}
                     onPress={() => mutate(Date.now() + minutes * 60_000)}
                   >
@@ -186,6 +248,7 @@ export default function Occurrence() {
                 <Button
                   mode="outlined"
                   contentStyle={styles.button}
+                  style={occStyles.btn}
                   disabled={busy}
                   onPress={() => {
                     const tomorrow = new Date();
@@ -199,6 +262,7 @@ export default function Occurrence() {
                 <Button
                   mode="outlined"
                   contentStyle={styles.button}
+                  style={occStyles.btn}
                   disabled={busy}
                   onPress={() => chooseTime()}
                 >
@@ -211,14 +275,16 @@ export default function Occurrence() {
       )}
       {canEditOnce && (
         <Panel>
-          <Heading>仅本期</Heading>
-          <Hint>这些操作只影响当前这一期。</Hint>
+          <Heading>仅本期调整</Heading>
+          <Hint>这些操作只影响当前这一期，不改变后续周期规律。</Hint>
           <View style={styles.row}>
             {canAct && (
               <>
                 <Button
                   mode="outlined"
+                  icon="calendar-edit"
                   contentStyle={styles.button}
+                  style={occStyles.btn}
                   disabled={busy}
                   onPress={() =>
                     chooseTime((fields) => {
@@ -233,7 +299,9 @@ export default function Occurrence() {
                 </Button>
                 <Button
                   mode="outlined"
+                  icon="skip-next-outline"
                   contentStyle={styles.button}
+                  style={occStyles.btn}
                   disabled={busy}
                   onPress={() => {
                     setReason('');
@@ -247,7 +315,9 @@ export default function Occurrence() {
             {item.overrideKind && (
               <Button
                 mode="outlined"
+                icon="undo"
                 contentStyle={styles.button}
+                style={occStyles.btn}
                 disabled={busy}
                 onPress={() => {
                   if (item.nominalDueAtMs > Date.now()) {
@@ -285,6 +355,7 @@ export default function Occurrence() {
               <Button
                 mode="outlined"
                 contentStyle={styles.button}
+                style={occStyles.btn}
                 disabled={busy}
                 onPress={() =>
                   router.push({
@@ -299,6 +370,7 @@ export default function Occurrence() {
             <Button
               mode="outlined"
               contentStyle={styles.button}
+              style={occStyles.btn}
               disabled={busy}
               onPress={() =>
                 router.push({ pathname: '/edit-task/[id]', params: { id: item.taskId } })
@@ -341,3 +413,10 @@ export default function Occurrence() {
     </Page>
   );
 }
+
+const occStyles = StyleSheet.create({
+  metaList: { gap: 6 },
+  metaRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  noteBox: { padding: 12, borderRadius: 12 },
+  btn: { borderRadius: 12 },
+});

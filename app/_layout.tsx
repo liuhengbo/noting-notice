@@ -77,20 +77,27 @@ export default function RootLayout() {
             screenOptions={{
               headerStyle: { backgroundColor: theme.tone.background },
               headerTintColor: theme.tone.text,
+              headerTitleStyle: { fontWeight: '600', fontSize: 18 },
               headerShadowVisible: false,
               contentStyle: { backgroundColor: theme.tone.background },
               animation: reduceMotion ? 'none' : 'slide_from_right',
             }}
           >
-            <Stack.Screen name="index" options={{ title: '如期' }} />
+            <Stack.Screen
+              name="index"
+              options={{ title: '如期', headerShown: false, headerBackVisible: false }}
+            />
             <Stack.Screen name="create" options={{ title: '新建提醒' }} />
-            <Stack.Screen name="settings" options={{ title: '设置' }} />
+            <Stack.Screen name="settings" options={{ title: '设置', headerBackVisible: false }} />
             <Stack.Screen name="diagnostics" options={{ title: '提醒排障' }} />
             <Stack.Screen name="privacy" options={{ title: '关于与隐私' }} />
             <Stack.Screen name="alert-settings" options={{ title: '默认提醒设置' }} />
-            <Stack.Screen name="tasks" options={{ title: '全部提醒' }} />
-            <Stack.Screen name="calendar" options={{ title: '日历' }} />
-            <Stack.Screen name="labels" options={{ title: '分类与标签' }} />
+            <Stack.Screen name="tasks" options={{ title: '全部提醒', headerBackVisible: false }} />
+            <Stack.Screen name="calendar" options={{ title: '日历', headerBackVisible: false }} />
+            <Stack.Screen
+              name="labels"
+              options={{ title: '分类与标签', headerBackVisible: false }}
+            />
             <Stack.Screen name="history" options={{ title: '提醒历史' }} />
             <Stack.Screen name="backup" options={{ title: '备份与恢复' }} />
             <Stack.Screen name="task/[id]" options={{ title: '任务详情' }} />
@@ -101,11 +108,14 @@ export default function RootLayout() {
             <BottomNavigation.Bar
               navigationState={{ index: tab, routes: [...primaryRoutes] }}
               onTabPress={({ route }) => {
-                if (route.key !== pathname) router.navigate(route.key);
+                if (route.key !== pathname) router.replace(route.key);
               }}
+              activeColor={theme.tone.accent}
+              inactiveColor={theme.tone.muted}
+              activeIndicatorStyle={{ backgroundColor: theme.tone.subtle }}
               style={{
                 backgroundColor: theme.tone.surface,
-                borderTopWidth: 1,
+                borderTopWidth: StyleSheet.hairlineWidth,
                 borderColor: theme.tone.divider,
               }}
             />

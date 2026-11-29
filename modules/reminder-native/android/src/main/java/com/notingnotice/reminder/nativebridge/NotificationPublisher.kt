@@ -52,10 +52,15 @@ internal class NotificationPublisher(private val context: Context) {
     fun ringing(session: RingSession, fullScreen: Boolean): Notification {
         val item = session.items.first().item
         val intent = Intent(context, AlarmActivity::class.java)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_USER_ACTION)
             .setData(Uri.parse("reminder://session/${session.id}"))
             .putExtra("session", session.id)
-        val open = PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_IMMUTABLE)
+        val open = PendingIntent.getActivity(
+            context,
+            RING_ID,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
         val canLaunchFullScreen = fullScreen && fullScreenGranted() && !channelBlocked(ALARM)
         val publicNotification = builder(ALARM)
             .setContentTitle("如期闹钟")
@@ -69,7 +74,7 @@ internal class NotificationPublisher(private val context: Context) {
             .setContentTitle(if (session.items.size == 1) item.title else "${session.items.size} 项提醒已到期")
             .setContentText("打开闹钟查看并处理提醒")
             .setCategory(Notification.CATEGORY_ALARM)
-            .setPriority(Notification.PRIORITY_HIGH)
+            .setPriority(Notification.PRIORITY_MAX)
             .setOngoing(true)
             .setOnlyAlertOnce(!fullScreen)
             .setContentIntent(open)

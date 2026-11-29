@@ -154,7 +154,16 @@ export type OccurrenceOverride =
   | { type: 'SKIP'; reason?: string }
   | { type: 'UNDO_OVERRIDE'; alertNow: boolean };
 
-type Setting = 'notifications' | 'exactAlarm' | 'fullScreenIntent' | 'battery' | 'application';
+type Setting =
+  | 'notifications'
+  | 'exactAlarm'
+  | 'fullScreenIntent'
+  | 'lockScreenDisplay'
+  | 'backgroundPopup'
+  | 'autoStart'
+  | 'vivoPermissions'
+  | 'battery'
+  | 'application';
 
 export interface DiagnosticsSnapshot {
   schedule: {
@@ -170,6 +179,9 @@ export interface DiagnosticsSnapshot {
     | 'notifications'
     | 'exactAlarm'
     | 'fullScreenIntent'
+    | 'lockScreenDisplay'
+    | 'backgroundPopup'
+    | 'autoStart'
     | 'canPlayAudio'
     | 'needsBatteryOptimizationHint'
   >;

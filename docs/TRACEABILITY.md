@@ -8,6 +8,8 @@ vivo X100 Pro 的 `TC-A-009` 已通过。首次解锁后，系统在应用界面
 
 用户接受此前的 vivo 设备结果作为首版验收依据，并同意暂缓 vivo 锁屏全屏交互。最新界面回归、并发测试与同签名升级演练均使用隔离模拟器；`v0.1.1` 已在 GitHub Actions 公开仓库跑通远端 `verify`（`TC-CI-001`）与正式签名 `release` 发布（`TC-CI-002`），正式证书跨版本覆盖升级（`TC-CI-003`）待下一正式版复验。 [首版真机验收范围](ADR/ADR-004-android-first-release-acceptance.md) · [安卓回归与发布验收](安卓回归与发布验收.md) · [v0.1.1 Release](https://github.com/liuhengbo/noting-notice/releases/tag/v0.1.1)
 
+2026-11-29（`0.1.2`，`versionCode 3`）完成 vivo X100 Pro 锁屏显示根因修复与全页面 Calm Modern UI 升级：在 vivo X100 Pro（Android 16 / OriginOS 16.0）上通过温启动与杀进程冷启动（`pidof=<none>`）双轮锁屏弹出、锁屏稍后与锁屏完成实测；API 35 模拟器 29 项原生 Instrumentation 与 TalkBack `UiAccessibilitySmokeTest` 全部通过；浅色/深色/原生闹钟 37 组色对 WCAG 对比度均 ≥ 5.50∶1。 [锁屏修复与 UI 升级 ADR](ADR/ADR-005-vivo-lockscreen-and-ui-redesign.md) · [vivo 锁屏实测记录](MILESTONE_VIVO_FULLSCREEN.md)
+
 | 代码索引 | 路径 |
 | --- | --- |
 | S0 | [表单验证](../src/domain/task-input.ts) |

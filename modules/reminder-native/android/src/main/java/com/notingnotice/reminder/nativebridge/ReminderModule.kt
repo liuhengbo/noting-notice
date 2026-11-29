@@ -252,12 +252,16 @@ class ReminderModule : Module() {
                     else Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, packageUri)
                 "fullScreenIntent" -> if (Build.VERSION.SDK_INT >= 34) Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, packageUri)
                     else Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, packageUri)
+                "lockScreenDisplay", "backgroundPopup", "vivoPermissions" -> DevicePermissions.permissionSettingsIntent(context)
+                "autoStart" -> DevicePermissions.autoStartSettingsIntent(context)
                 "battery" -> Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
                 else -> Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, packageUri)
             }.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             try {
                 context.startActivity(intent)
             } catch (_: android.content.ActivityNotFoundException) {
+                context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, packageUri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            } catch (_: SecurityException) {
                 context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, packageUri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             }
         }

@@ -204,14 +204,18 @@ internal class ReminderRuntime private constructor(private val context: Context)
     fun capabilities(): Map<String, Any> {
         val audio = context.getSystemService(AudioManager::class.java)
         val power = context.getSystemService(PowerManager::class.java)
+        val oem = DevicePermissions.read(context)
         return mapOf(
             "platform" to "ANDROID",
             "notifications" to if (notifications.notificationsGranted()) "GRANTED" else "DENIED",
             "exactAlarm" to if (Build.VERSION.SDK_INT < 31) "NOT_APPLICABLE" else if (scheduler.canScheduleExact()) "GRANTED" else "DENIED",
             "fullScreenIntent" to if (Build.VERSION.SDK_INT < 34) "NOT_APPLICABLE" else if (notifications.fullScreenGranted()) "GRANTED" else "DENIED",
+            "lockScreenDisplay" to oem.lockScreenDisplay,
+            "backgroundPopup" to oem.backgroundPopup,
+            "autoStart" to oem.autoStart,
             "canPlayAudio" to (audio.getStreamVolume(AudioManager.STREAM_ALARM) > 0),
             "needsBatteryOptimizationHint" to !power.isIgnoringBatteryOptimizations(context.packageName),
-            "knownLimitations" to listOf("系统强制停止、关机、勿扰或厂商后台限制可能阻止提醒。"),
+            "knownLimitations" to listOf("系统强制停止、关机、勿扰或厂商后台/锁屏显示限制可能阻止提醒。"),
             "sdkInt" to Build.VERSION.SDK_INT,
             "manufacturer" to Build.MANUFACTURER,
             "notificationChannelAvailable" to (context.getSystemService(NotificationManager::class.java).areNotificationsEnabled()),
@@ -227,7 +231,16 @@ internal class ReminderRuntime private constructor(private val context: Context)
             "formatVersion" to 1,
             "sdkInt" to Build.VERSION.SDK_INT,
             "permissions" to capabilities.filterKeys {
-                it in setOf("notifications", "exactAlarm", "fullScreenIntent", "canPlayAudio", "needsBatteryOptimizationHint")
+                it in setOf(
+                    "notifications",
+                    "exactAlarm",
+                    "fullScreenIntent",
+                    "lockScreenDisplay",
+                    "backgroundPopup",
+                    "autoStart",
+                    "canPlayAudio",
+                    "needsBatteryOptimizationHint",
+                )
             },
         )
     }

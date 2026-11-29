@@ -36,6 +36,18 @@ Android 35 模拟器验证了撤销精确闹钟访问会移除系统登记，恢
 
 [持续显示的原生闹钟页](../artifacts/screenshots/vivo-fullscreen-fixed.png) · [稍后选择界面](../artifacts/screenshots/vivo-fullscreen-snooze-fixed.png)
 
+## 2026-11-29 锁屏显示根因定位与终版复测通过（0.1.2）
+
+通过对比 19:43 锁屏触发前后的 `com.vivo.permissionmanager.provider.permission` 状态确认：OriginOS 16 在 `AlarmActivity` 创建后 3 ms 内 `finishIfPossible("app-request")` 的直接原因是 vivo 独立的 **「锁屏显示」（`control_locked_screen_action`）** 处于拒绝态（测试触发后该记录 `hasnotified` 由 `0` 变为 `1`，`currentstate=1`）。同时同步修复了 `AlarmActivity` 在 API 27+ 显式调用 `setShowWhenLocked(true)`、`setTurnScreenOn(true)`、`FLAG_KEEP_SCREEN_ON`、`NotificationPublisher` 的 `PendingIntent` 标志，以及通过 `DevicePermissions.kt` + `<queries>` 在设置页实时展示 vivo「锁屏显示 / 后台弹出界面 / 自启动」状态并提供一键直达 vivo 官方权限详情页入口。 [ADR-005](ADR/ADR-005-vivo-lockscreen-and-ui-redesign.md)
+
+在 vivo X100 Pro（V2324A、Android 16、OriginOS 16.0）开启「闹钟和提醒」「全屏提醒」以及 vivo「锁屏显示」「后台弹出界面」「自启动」后，使用新版离线 ARM64 包连续完成两轮真机锁屏复测：
+
+| 场景 | 结果 | 截图证据 |
+| --- | --- | --- |
+| 温启动锁屏触发（20:41） | 息屏锁定后 20:41:33 响铃服务前台启动并自动亮屏，原生 `AlarmActivity` 连续保持焦点 ≥ 5 秒；锁屏点开「稍后提醒」列表后取消，再点「完成」，响铃服务立即退出。 | [温启动锁屏闹钟](../artifacts/screenshots/v0.2-vivo/vivo-lockscreen-alarm-warm.png) · [锁屏稍后选项](../artifacts/screenshots/v0.2-vivo/vivo-lockscreen-snooze.png) |
+| 杀进程冷启动锁屏触发（20:42） | 息屏锁定后执行 `am kill` 确认 `pidof=<none>`；20:42:56 系统冷唤醒 `AlarmReceiver` 与 `RingingService` 并自动亮屏，原生 `AlarmActivity` 连续保持焦点 ≥ 5 秒；锁屏点击「完成」，响铃服务立即退出。 | [冷启动锁屏闹钟](../artifacts/screenshots/v0.2-vivo/vivo-lockscreen-alarm-cold.png) |
+| 权限状态实时检测 | 设置页准确区分未开启（红标）与已开启（绿标），「一键前往 vivo 权限设置」直达 `SoftPermissionDetailActivity`。 | [未开启状态](../artifacts/screenshots/v0.2-vivo/vivo-settings-top.png) · [vivo 权限体检](../artifacts/screenshots/v0.2-vivo/vivo-settings-vivo-perms.png) |
+
 ## 构建
 
 ```sh
