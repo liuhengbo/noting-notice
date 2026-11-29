@@ -14,6 +14,26 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
+      - &free-disk-space
+        name: Free runner disk space
+        run: |
+          set -euo pipefail
+          df -h /
+          sudo rm -rf \
+            /usr/share/dotnet \
+            /opt/ghc \
+            /usr/local/.ghcup \
+            /usr/local/share/boost \
+            /opt/hostedtoolcache/CodeQL \
+            /usr/share/swift \
+            /usr/local/graalvm \
+            /usr/local/julia* \
+            /usr/share/miniconda \
+            /usr/local/share/powershell
+          if [ -d "${ANDROID_HOME:-}/ndk" ]; then
+            find "$ANDROID_HOME/ndk" -mindepth 1 -maxdepth 1 ! -name '27.1.12297006' -exec sudo rm -rf {} +
+          fi
+          df -h /
       - uses: actions/setup-node@v5
         with:
           node-version-file: .nvmrc
@@ -65,12 +85,23 @@ jobs:
             exit 1
           fi
           sudo chmod a+rw /dev/kvm
+          df -h /
+          { yes || true; } | sdkmanager --licenses >/dev/null
           sdkmanager 'emulator' 'platform-tools' 'system-images;android-35;google_apis;x86_64'
-          printf 'no\n' | avdmanager create avd -n noting-api35 -k 'system-images;android-35;google_apis;x86_64'
-          "$ANDROID_HOME/emulator/emulator" -avd noting-api35 -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect > "$RUNNER_TEMP/android-emulator.log" 2>&1 &
-          trap 'adb -s emulator-5554 emu kill || true' EXIT
+          printf 'no\n' | avdmanager create avd --force -n noting-api35 -k 'system-images;android-35;google_apis;x86_64'
+          "$ANDROID_HOME/emulator/emulator" -avd noting-api35 -no-window -no-audio -no-snapshot -no-boot-anim -no-metrics -gpu swiftshader_indirect > "$RUNNER_TEMP/android-emulator.log" 2>&1 &
+          cleanup() {
+            local status=$?
+            if [ "$status" -ne 0 ] && [ -f "$RUNNER_TEMP/android-emulator.log" ]; then
+              echo '--- android-emulator.log (last 200 lines) ---' >&2
+              tail -n 200 "$RUNNER_TEMP/android-emulator.log" >&2 || true
+            fi
+            adb -s emulator-5554 emu kill || true
+          }
+          trap cleanup EXIT
           timeout 180 adb -s emulator-5554 wait-for-device
-          timeout 180 bash -c 'until [ "$(adb -s emulator-5554 shell getprop sys.boot_completed)" = 1 ]; do sleep 2; done'
+          timeout 180 bash -c 'until [ "$(adb -s emulator-5554 shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = "1" ]; do sleep 2; done'
+          timeout 60 bash -c 'until adb -s emulator-5554 shell pm path android >/dev/null 2>&1; do sleep 2; done'
           (cd android && ./gradlew :reminder-native:connectedDebugAndroidTest -PreactNativeArchitectures=x86_64 --console=plain) | tee android-instrumentation.log
       - uses: actions/upload-artifact@v4
         if: always()
@@ -94,6 +125,7 @@ jobs:
       cancel-in-progress: false
     steps:
       - uses: actions/checkout@v5
+      - *free-disk-space
       - uses: actions/setup-node@v5
         with:
           node-version-file: .nvmrc
