@@ -32,7 +32,7 @@ import {
   styles,
   type PillTone,
 } from '../../src/features/ui';
-import { pickWallPart } from '../../src/features/wall-time-picker';
+import { pickWallDateTime } from '../../src/features/wall-time-picker';
 import type { AppTheme } from '../../src/theme/theme';
 
 function statusTone(status: ReminderItem['status']): PillTone {
@@ -126,14 +126,14 @@ export default function Occurrence() {
         setError(errorMessage(failure));
       }
     },
+    options?: { initialFields?: WallTime; title?: string },
   ) {
-    const initial = localFields(new Date(Date.now() + 60 * 60_000));
-    pickWallPart(
-      'date',
-      initial,
-      (date) => pickWallPart('time', date, onSelect),
-      localFields(new Date()).anchorLocalDate,
-    );
+    const initial = options?.initialFields ?? localFields(new Date(Date.now() + 60 * 60_000));
+    pickWallDateTime(initial, onSelect, {
+      earliestDate: localFields(new Date()).anchorLocalDate,
+      title: options?.title ?? '调整日期与时间',
+      initialTab: 'time',
+    });
   }
 
   const canComplete =
@@ -287,12 +287,23 @@ export default function Occurrence() {
                   style={occStyles.btn}
                   disabled={busy}
                   onPress={() =>
-                    chooseTime((fields) => {
-                      void override({
-                        type: 'MOVE',
-                        effectiveLocalDateTime: wallTimeString(fields),
-                      });
-                    })
+                    chooseTime(
+                      (fields) => {
+                        void override({
+                          type: 'MOVE',
+                          effectiveLocalDateTime: wallTimeString(fields),
+                        });
+                      },
+                      {
+                        title: '本期改期',
+                        initialFields: item
+                          ? {
+                              anchorLocalDate: item.localDateTime.slice(0, 10),
+                              localTime: item.localDateTime.slice(11, 19),
+                            }
+                          : undefined,
+                      },
+                    )
                   }
                 >
                   改期

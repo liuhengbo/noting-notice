@@ -36,3 +36,17 @@ test('FR-058: refuses unreadable and unsupported draft snapshots', () => {
   assert.throws(() => decodeCreateDraft('{'), /无法读取/);
   assert.throws(() => decodeCreateDraft(JSON.stringify({ version: 2, values: input })), /无法读取/);
 });
+
+test('WORKDAYS draft snapshots round-trip cleanly', () => {
+  const workdaysDraft: CreateDraftValues = {
+    ...input,
+    rule: {
+      ...input.rule,
+      frequency: 'WORKDAYS',
+      interval: '1',
+      weekdays: [1, 2, 3, 4, 5],
+      customAnchor: true,
+    },
+  };
+  assert.deepEqual(decodeCreateDraft(encodeCreateDraft(workdaysDraft)), workdaysDraft);
+});

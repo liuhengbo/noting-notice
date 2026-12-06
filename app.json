@@ -3,12 +3,12 @@
     "name": "如期",
     "slug": "noting-notice",
     "scheme": "ruqi",
-    "version": "0.1.2",
+    "version": "0.1.3",
     "platforms": ["android"],
     "userInterfaceStyle": "automatic",
     "android": {
       "package": "com.notingnotice.reminder",
-      "versionCode": 3,
+      "versionCode": 4,
       "allowBackup": false
     },
     "plugins": ["expo-router", "expo-dev-client", "./plugins/with-reminder-android.cjs"]

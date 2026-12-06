@@ -57,16 +57,10 @@ const TaskCard = memo(function TaskCard({
   const when =
     task.nextAlertAtMs === null ? '暂无计划触发' : `下次 ${formatAlertTime(task.nextAlertAtMs)}`;
 
-  return (
-    <View
-      style={[
-        list.card,
-        {
-          backgroundColor: tone.surface,
-          borderColor: selected ? tone.accent : tone.divider,
-        },
-      ]}
-    >
+  const openDetail = () => router.push({ pathname: '/task/[id]', params: { id: task.id } });
+
+  const content = (
+    <>
       <View style={list.cardTopRow}>
         <View style={list.pills}>
           <StatusPill label={taskStatus(task)} variant={statusTone(task)} />
@@ -82,6 +76,23 @@ const TaskCard = memo(function TaskCard({
             <StatusPill label={task.categoryName} icon="folder-outline" variant="neutral" />
           )}
         </View>
+        {selected === null && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`管理 ${task.input.title}`}
+            disabled={busy}
+            hitSlop={8}
+            onPress={openDetail}
+            style={list.chevronBtn}
+          >
+            <MaterialCommunityIcons
+              name="chevron-right"
+              size={20}
+              color={tone.muted}
+              accessible={false}
+            />
+          </Pressable>
+        )}
       </View>
 
       <Text
@@ -126,49 +137,58 @@ const TaskCard = memo(function TaskCard({
           )}
         </View>
       )}
+    </>
+  );
 
-      {selected === null ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`管理 ${task.input.title}`}
-          disabled={busy}
-          onPress={() => router.push({ pathname: '/task/[id]', params: { id: task.id } })}
-          onLongPress={() => onSelect(task.id)}
-          style={({ pressed }) => [
-            list.manageLink,
-            { backgroundColor: tone.elevated },
-            pressed && { opacity: 0.78 },
-          ]}
-        >
-          <Text variant="labelLarge" style={{ color: tone.accent, fontWeight: '600' }}>
-            查看与管理计划
-          </Text>
-          <MaterialCommunityIcons
-            name="chevron-right"
-            size={18}
-            color={tone.accent}
-            accessible={false}
-          />
-        </Pressable>
-      ) : (
-        <Checkbox.Item
-          label={selected ? '已选择' : '选择'}
-          labelVariant="labelLarge"
-          accessibilityLabel={`${selected ? '取消选择' : '选择'} ${task.input.title}`}
-          status={selected ? 'checked' : 'unchecked'}
-          position="leading"
-          disabled={busy}
-          style={[
-            styles.button,
-            list.selection,
-            {
-              borderColor: selected ? tone.accent : tone.outline,
-              backgroundColor: selected ? tone.subtle : tone.elevated,
-            },
-          ]}
-          onPress={() => onSelect(task.id)}
-        />
-      )}
+  if (selected === null) {
+    return (
+      <Pressable
+        accessible={false}
+        disabled={busy}
+        onPress={openDetail}
+        onLongPress={() => onSelect(task.id)}
+        style={({ pressed }) => [
+          list.card,
+          {
+            backgroundColor: tone.surface,
+            borderColor: tone.divider,
+          },
+          pressed && { opacity: 0.82 },
+        ]}
+      >
+        {content}
+      </Pressable>
+    );
+  }
+
+  return (
+    <View
+      style={[
+        list.card,
+        {
+          backgroundColor: tone.surface,
+          borderColor: selected ? tone.accent : tone.divider,
+        },
+      ]}
+    >
+      {content}
+      <Checkbox.Item
+        label={selected ? '已选择' : '选择'}
+        labelVariant="labelLarge"
+        accessibilityLabel={`${selected ? '取消选择' : '选择'} ${task.input.title}`}
+        status={selected ? 'checked' : 'unchecked'}
+        position="leading"
+        disabled={busy}
+        style={[
+          styles.button,
+          list.selection,
+          {
+            borderColor: selected ? tone.accent : tone.outline,
+            backgroundColor: selected ? tone.subtle : tone.elevated,
+          },
+        ]}
+        onPress={() => onSelect(task.id)}
+      />
     </View>
   );
 });
@@ -434,7 +454,8 @@ export default function Tasks() {
               {filterGroup('重复频率', 'frequency', [
                 { value: '', label: '全部频率' },
                 { value: 'ONCE', label: '一次性' },
-                { value: 'DAILY', label: '按天' },
+                { value: 'DAILY', label: '每天' },
+                { value: 'WORKDAYS', label: '工作日' },
                 { value: 'WEEKLY', label: '按周' },
                 { value: 'MONTHLY', label: '按月' },
                 { value: 'YEARLY', label: '按年' },
@@ -470,12 +491,33 @@ export default function Tasks() {
           </Dialog.Actions>
         </Dialog>
       </Portal>
+      {selected === null && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="新建提醒"
+          onPress={() => router.push('/create')}
+          style={({ pressed }) => [
+            list.fab,
+            { backgroundColor: tone.accent },
+            pressed && { opacity: 0.9, transform: [{ scale: 0.98 }] },
+          ]}
+        >
+          <MaterialCommunityIcons name="plus" size={20} color={tone.onAccent} accessible={false} />
+          <Text
+            variant="labelLarge"
+            accessible={false}
+            style={{ color: tone.onAccent, fontWeight: '600' }}
+          >
+            新建提醒
+          </Text>
+        </Pressable>
+      )}
     </SafeAreaView>
   );
 }
 
 const list = StyleSheet.create({
-  content: { width: '100%', maxWidth: 680, alignSelf: 'center' },
+  content: { width: '100%', maxWidth: 680, alignSelf: 'center', paddingBottom: 100 },
   header: { gap: 12, marginBottom: 16 },
   searchBar: { borderRadius: 16, borderWidth: 1 },
   statusStrip: { flexDirection: 'row', gap: 8, paddingVertical: 2 },
@@ -508,6 +550,13 @@ const list = StyleSheet.create({
     justifyContent: 'space-between',
     gap: 8,
   },
+  chevronBtn: {
+    width: 32,
+    height: 32,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 10,
+  },
   pills: {
     flex: 1,
     flexDirection: 'row',
@@ -522,16 +571,23 @@ const list = StyleSheet.create({
     paddingVertical: 4,
     borderRadius: 8,
   },
-  manageLink: {
+  selection: { borderRadius: 12, borderWidth: 1, overflow: 'hidden' },
+  fab: {
+    position: 'absolute',
+    right: 20,
+    bottom: 20,
+    borderRadius: 999,
+    minHeight: 54,
+    paddingHorizontal: 20,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    minHeight: 44,
-    paddingHorizontal: 14,
-    borderRadius: 12,
-    marginTop: 2,
+    gap: 8,
+    elevation: 4,
+    shadowColor: '#0B0F17',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.18,
+    shadowRadius: 10,
   },
-  selection: { borderRadius: 12, borderWidth: 1, overflow: 'hidden' },
   filterDialog: { borderRadius: 24 },
   filterContent: { paddingVertical: 14, gap: 18 },
   filterSection: { gap: 10 },

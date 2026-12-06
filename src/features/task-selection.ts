@@ -1,4 +1,5 @@
 import type { TaskInput } from '../../contracts/domain';
+import { isWorkdaysRule } from '../domain/recurrence.ts';
 import type { TaskSummary } from './native';
 import { taskStatus } from './task-display.ts';
 
@@ -9,7 +10,7 @@ export interface TaskFilters {
   category: string;
   tag: string;
   mode: TaskInput['mode'] | '';
-  frequency: TaskInput['recurrence']['frequency'] | '';
+  frequency: TaskInput['recurrence']['frequency'] | 'WORKDAYS' | '';
   priority: TaskInput['priority'] | '';
   sort: 'NEXT' | 'UPDATED';
 }
@@ -37,7 +38,11 @@ export function selectTasks(
       const { input } = task;
       if (filters.status !== '全部' && filters.status !== taskStatus(task)) return false;
       if (filters.mode && filters.mode !== input.mode) return false;
-      if (filters.frequency && filters.frequency !== input.recurrence.frequency) return false;
+      if (filters.frequency === 'WORKDAYS') {
+        if (!isWorkdaysRule(input.recurrence)) return false;
+      } else if (filters.frequency && filters.frequency !== input.recurrence.frequency) {
+        return false;
+      }
       if (filters.priority && filters.priority !== input.priority) return false;
       if (filters.category && (input.categoryId ?? 'none') !== filters.category) return false;
       if (filters.tag && !input.tagIds.includes(filters.tag)) return false;

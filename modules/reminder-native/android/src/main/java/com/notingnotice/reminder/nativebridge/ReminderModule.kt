@@ -338,7 +338,7 @@ class ReminderModule : Module() {
 
     private fun ReminderItem.toWire(): Map<String, Any?> = mapOf(
         "id" to id, "taskId" to taskId, "title" to title, "note" to note, "mode" to mode,
-        "frequency" to frequency, "status" to status, "localDateTime" to local, "dueAtMs" to due, "nextAlertAtMs" to next,
+        "frequency" to frequency, "recurrence" to recurrence.toBridgeValue(), "status" to status, "localDateTime" to local, "dueAtMs" to due, "nextAlertAtMs" to next,
         "deliveryCount" to delivered, "revision" to revision, "completedAtMs" to completed,
         "nominalDueAtMs" to nominalDue, "overrideKind" to overrideKind, "taskLifecycle" to taskLifecycle,
         "taskEnabled" to taskEnabled, "skippedAtMs" to skippedAt, "skipReason" to skipReason,

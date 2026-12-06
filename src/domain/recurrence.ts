@@ -2,6 +2,36 @@ import { Temporal } from '@js-temporal/polyfill';
 import { z } from 'zod';
 import type { MonthPattern, RecurrenceRuleV2 } from '../../contracts/domain';
 
+export const WORKDAY_WEEKDAYS = [1, 2, 3, 4, 5] as const;
+export const WEEKEND_WEEKDAYS = [6, 7] as const;
+
+function normalizedWeekdays(values: readonly number[] | undefined): number[] {
+  return [...new Set(values ?? [])].sort((a, b) => a - b);
+}
+
+export function isWorkdaysRule(
+  rule: Pick<RecurrenceRuleV2, 'frequency' | 'interval' | 'byWeekdays'>,
+): boolean {
+  if (rule.frequency !== 'WEEKLY' || rule.interval !== 1) return false;
+  const days = normalizedWeekdays(rule.byWeekdays);
+  return days.length === 5 && WORKDAY_WEEKDAYS.every((day, index) => days[index] === day);
+}
+
+export function isWeekendRule(
+  rule: Pick<RecurrenceRuleV2, 'frequency' | 'interval' | 'byWeekdays'>,
+): boolean {
+  if (rule.frequency !== 'WEEKLY' || rule.interval !== 1) return false;
+  const days = normalizedWeekdays(rule.byWeekdays);
+  return days.length === 2 && WEEKEND_WEEKDAYS.every((day, index) => days[index] === day);
+}
+
+export function isAllWeekdaysRule(
+  rule: Pick<RecurrenceRuleV2, 'frequency' | 'interval' | 'byWeekdays'>,
+): boolean {
+  if (rule.frequency !== 'WEEKLY' || rule.interval !== 1) return false;
+  return normalizedWeekdays(rule.byWeekdays).length === 7;
+}
+
 type Day = Temporal.PlainDate;
 const compare = Temporal.PlainDate.compare;
 const latest = (a: Day, b: Day) => (compare(a, b) >= 0 ? a : b);
@@ -174,4 +204,37 @@ export function resolveWallTime(localDateTime: string, timeZone: string): number
   const transition = earlier.getTimeZoneTransition('next');
   if (!transition) throw new RangeError('无法解析当地时间');
   return transition.epochMilliseconds;
+}
+
+function deviceTimeZone(timeZone?: string): string {
+  return timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone ?? 'UTC';
+}
+
+export function firstFutureLocalDate(
+  localTime: string,
+  nowMs = Date.now(),
+  timeZone?: string,
+): string {
+  const zone = deviceTimeZone(timeZone);
+  const today = Temporal.Instant.fromEpochMilliseconds(nowMs)
+    .toZonedDateTimeISO(zone)
+    .toPlainDate();
+  const todayIso = today.toString();
+  return resolveWallTime(`${todayIso}T${localTime}`, zone) > nowMs
+    ? todayIso
+    : today.add({ days: 1 }).toString();
+}
+
+export function previewFutureLocalDateTimes(
+  anchorLocalDate: string,
+  localTime: string,
+  rule: RecurrenceRuleV2,
+  limit: number,
+  nowMs = Date.now(),
+  timeZone?: string,
+): string[] {
+  const fromLocalDate = firstFutureLocalDate(localTime, nowMs, timeZone);
+  return previewDates(anchorLocalDate, rule, limit, { fromLocalDate }).map(
+    (day) => `${day}T${localTime}`,
+  );
 }

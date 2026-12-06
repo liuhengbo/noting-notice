@@ -52,6 +52,18 @@ export function onceTask(form: TaskForm): TaskInput {
 
 const pad = (value: number) => String(value).padStart(2, '0');
 
+export function suggestedTaskTime(now = new Date()): Date {
+  const minTarget = new Date(now.getTime() + 5 * 60_000);
+  const remainder = minTarget.getMinutes() % 5;
+  const roundedMinutes =
+    remainder === 0 && minTarget.getSeconds() === 0 && minTarget.getMilliseconds() === 0
+      ? 0
+      : 5 - remainder;
+  const next = new Date(minTarget.getTime());
+  next.setMinutes(next.getMinutes() + roundedMinutes, 0, 0);
+  return next;
+}
+
 export function localFields(date: Date): WallTime {
   return {
     anchorLocalDate: `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`,

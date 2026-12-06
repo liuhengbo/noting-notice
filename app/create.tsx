@@ -1,3 +1,4 @@
+import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Alert } from 'react-native';
 import { ActivityIndicator, Button, Text } from 'react-native-paper';
@@ -7,6 +8,7 @@ import { TaskForm } from '../src/features/task-form';
 import { Page, Panel, styles } from '../src/features/ui';
 
 export default function CreateReminder() {
+  const { date } = useLocalSearchParams<{ date?: string }>();
   const [draft, setDraft] = useState<{
     revision: number;
     body: string | null;
@@ -61,7 +63,7 @@ export default function CreateReminder() {
     ]);
   }
 
-  if (draft !== null) return <TaskForm createDraft={draft} />;
+  if (draft !== null) return <TaskForm createDraft={draft} defaultDate={date} />;
   return (
     <Page>
       {error ? (

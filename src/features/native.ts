@@ -7,6 +7,7 @@ import type {
   ImportMode,
   Lifecycle,
   OccurrenceStatus,
+  RecurrenceRuleV2,
   ReminderMode,
   ScheduleState,
   TaskInput,
@@ -21,6 +22,7 @@ export interface ReminderItem {
   note: string;
   mode: ReminderMode;
   frequency: Frequency;
+  recurrence?: RecurrenceRuleV2;
   status: OccurrenceStatus;
   localDateTime: string;
   dueAtMs: number;

@@ -1,4 +1,6 @@
-import type { OccurrenceStatus, TaskInput } from '../../contracts/domain';
+import { Temporal } from '@js-temporal/polyfill';
+import type { OccurrenceStatus, RecurrenceRuleV2, TaskInput } from '../../contracts/domain';
+import { isAllWeekdaysRule, isWeekendRule, isWorkdaysRule } from '../domain/recurrence.ts';
 import type { TaskSummary } from './native';
 
 const weekdays = ['日', '一', '二', '三', '四', '五', '六', '日'];
@@ -71,43 +73,107 @@ export const formatHeroDate = (timestamp: number | Date) => {
   return `${year} 年 ${month} 月 ${day} 日${weekday ? ` · 星期${weekday}` : ''}`;
 };
 
-export function describeRecurrence({ recurrence, anchorLocalDate }: TaskInput): string {
-  const { frequency, interval, byWeekdays, monthPattern, yearPattern, end } = recurrence;
-  if (frequency === 'ONCE') return `${anchorLocalDate} · 一次性`;
+function plainDateFromParts(timestamp: number | Date): Temporal.PlainDate {
+  const { year, month, day } = getLocalParts(timestamp);
+  return Temporal.PlainDate.from({
+    year: Number(year),
+    month: Number(month),
+    day: Number(day),
+  });
+}
+
+export function relativeDayTag(isoDate: string, nowMs = Date.now()): string | null {
+  try {
+    const target = Temporal.PlainDate.from(isoDate);
+    const today = plainDateFromParts(nowMs);
+    const diff = today.until(target, { largestUnit: 'day' }).days;
+    if (diff === 0) return '今天';
+    if (diff === 1) return '明天';
+    if (diff === 2) return '后天';
+    if (diff === -1) return '昨天';
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+export function formatReminderDateWithRelative(timestamp: number, nowMs = Date.now()): string {
+  const dateText = formatReminderDate(timestamp);
+  const target = plainDateFromParts(timestamp);
+  const tag = relativeDayTag(target.toString(), nowMs);
+  return tag ? `${tag} · ${dateText}` : dateText;
+}
+
+export function formatLocalDateFriendly(isoDate: string, nowMs = Date.now()): string {
+  try {
+    const parsed = Temporal.PlainDate.from(isoDate);
+    const tag = relativeDayTag(isoDate, nowMs);
+    const base = `${parsed.year} 年 ${parsed.month} 月 ${parsed.day} 日 · 星期${weekdays[parsed.dayOfWeek]}`;
+    return tag ? `${tag} · ${base}` : base;
+  } catch {
+    return isoDate;
+  }
+}
+
+export function formatLocalDateTimePreview(localDateTime: string, nowMs = Date.now()): string {
+  const [isoDate = '', rawTime = ''] = localDateTime.split('T');
+  const hhmm = rawTime.slice(0, 5);
+  try {
+    const parsed = Temporal.PlainDate.from(isoDate);
+    const tag = relativeDayTag(isoDate, nowMs);
+    const prefix = tag ? `${tag} · ` : '';
+    return `${prefix}${parsed.year}年${parsed.month}月${parsed.day}日 ${hhmm} 周${weekdays[parsed.dayOfWeek]}`;
+  } catch {
+    return `${isoDate} ${hhmm}`.trim();
+  }
+}
+
+export function describeRecurrenceShort(recurrence: RecurrenceRuleV2): string {
+  const { frequency, interval, byWeekdays, monthPattern, yearPattern } = recurrence;
+  if (frequency === 'ONCE') return '一次性';
+  if (isWorkdaysRule(recurrence)) return '每天（工作日）';
+  if (isWeekendRule(recurrence)) return '每周末';
+  if (isAllWeekdaysRule(recurrence)) return '每天';
   const frequencyText = interval === 1 ? direct[frequency] : `每 ${interval} ${units[frequency]}`;
-  let day = '';
   if (frequency === 'WEEKLY' && byWeekdays) {
-    day = [...new Set(byWeekdays)]
-      .sort()
-      .map((value) => `星期${weekdays[value]}`)
+    const day = [...new Set(byWeekdays)]
+      .sort((a, b) => a - b)
+      .map((value) => weekdays[value])
       .join('、');
+    return interval === 1 ? `每周${day}` : `${frequencyText} 周${day}`;
   }
   if (frequency === 'YEARLY' && yearPattern) {
-    day = `${yearPattern.month} 月 ${yearPattern.day} 日`;
+    return `${frequencyText} ${yearPattern.month} 月 ${yearPattern.day} 日`;
   }
   if (frequency === 'MONTHLY' && monthPattern) {
     switch (monthPattern.kind) {
       case 'DAY_OF_MONTH':
-        day = `${monthPattern.day} 日`;
-        break;
+        return `${frequencyText} ${monthPattern.day} 日`;
       case 'LAST_DAY':
-        day = '最后一天';
-        break;
+        return interval === 1 ? '每月末' : `${frequencyText}最后一天`;
       case 'NTH_WEEKDAY':
-        day = `第 ${monthPattern.ordinal} 个星期${weekdays[monthPattern.weekday]}`;
-        break;
+        return `${frequencyText}第 ${monthPattern.ordinal} 个周${weekdays[monthPattern.weekday]}`;
       case 'LAST_WEEKDAY':
-        day = `最后一个星期${weekdays[monthPattern.weekday]}`;
-        break;
+        return `${frequencyText}最后一个周${weekdays[monthPattern.weekday]}`;
     }
   }
+  return frequencyText;
+}
+
+export function describeRecurrence({
+  recurrence,
+  anchorLocalDate,
+}: Pick<TaskInput, 'recurrence' | 'anchorLocalDate'>): string {
+  const { frequency, end } = recurrence;
+  if (frequency === 'ONCE') return `${anchorLocalDate} · 一次性`;
+  const core = describeRecurrenceShort(recurrence);
   const endText =
     end?.kind === 'COUNT'
       ? `共 ${end.count} 期`
       : end?.kind === 'UNTIL_LOCAL_DATE'
         ? `截至 ${end.date}`
         : '';
-  return [day ? `${frequencyText} ${day}` : frequencyText, endText].filter(Boolean).join(' · ');
+  return [core, endText].filter(Boolean).join(' · ');
 }
 
 export function taskStatus(task: TaskSummary): string {

@@ -1,6 +1,12 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
-import { applyPickerSelection, onceTask, taskFormSchema, wallTimeString } from './task-input.ts';
+import {
+  applyPickerSelection,
+  onceTask,
+  suggestedTaskTime,
+  taskFormSchema,
+  wallTimeString,
+} from './task-input.ts';
 
 const valid = {
   title: '  房租  ',
@@ -36,4 +42,16 @@ test('TC-R-016: editing one calendar field preserves a wall time in a DST gap', 
   assert.equal(wallTimeString(intoGap), '2027-03-14T02:45:00');
   const timeEdit = applyPickerSelection(intoGap, 'time', new Date('2000-01-01T02:30:00Z'));
   assert.equal(wallTimeString(timeEdit), '2027-03-14T02:30:00');
+});
+
+test('suggestedTaskTime rounds up to clean 5-minute marks at least 5 minutes ahead', () => {
+  const fromExact = suggestedTaskTime(new Date(2026, 11, 6, 16, 0, 0, 0));
+  assert.equal(fromExact.getHours(), 16);
+  assert.equal(fromExact.getMinutes(), 5);
+  assert.equal(fromExact.getSeconds(), 0);
+
+  const fromOdd = suggestedTaskTime(new Date(2026, 11, 6, 16, 2, 15, 0));
+  assert.equal(fromOdd.getHours(), 16);
+  assert.equal(fromOdd.getMinutes(), 10);
+  assert.equal(fromOdd.getSeconds(), 0);
 });

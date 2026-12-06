@@ -7,8 +7,9 @@ export function pickWallPart(
   fields: WallTime,
   onPick: (fields: WallTime) => void,
   earliestDate?: string,
+  title?: string,
 ) {
-  if (openWallTimePicker({ mode, fields, onPick, earliestDate })) return;
+  if (openWallTimePicker({ mode, fields, onPick, earliestDate, title })) return;
   // Fallback when rendered outside WallTimePickerHost.
   DateTimePickerAndroid.open({
     mode,
@@ -22,4 +23,43 @@ export function pickWallPart(
       onPick(applyPickerSelection(fields, mode, date));
     },
   });
+}
+
+export function pickWallDateTime(
+  fields: WallTime,
+  onPick: (fields: WallTime) => void,
+  options?: { earliestDate?: string; title?: string; initialTab?: 'date' | 'time' },
+) {
+  if (
+    openWallTimePicker({
+      mode: 'datetime',
+      fields,
+      onPick,
+      earliestDate: options?.earliestDate,
+      title: options?.title,
+      initialTab: options?.initialTab,
+    })
+  ) {
+    return;
+  }
+  pickWallPart(
+    'date',
+    fields,
+    (date) => pickWallPart('time', date, onPick),
+    options?.earliestDate,
+    options?.title,
+  );
+}
+
+export function pickMonthDay(
+  month: number,
+  day: number,
+  onPick: (month: number, day: number) => void,
+  title?: string,
+) {
+  openWallTimePicker({ mode: 'monthDay', month, day, onPick, title });
+}
+
+export function pickDayOfMonth(day: number, onPick: (day: number) => void, title?: string) {
+  openWallTimePicker({ mode: 'dayOfMonth', day, onPick, title });
 }

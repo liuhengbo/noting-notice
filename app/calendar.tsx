@@ -275,10 +275,23 @@ export default function CalendarPage() {
       </View>
 
       <View style={calendar.headingRow}>
-        <Heading>
-          {date.month} 月 {date.day} 日 · 星期{weekdays[date.dayOfWeek - 1]}
-        </Heading>
-        {visible && !visible.error && <Hint>{selectedEntries.length} 项提醒</Hint>}
+        <View style={calendar.selectedTitleGroup}>
+          <Heading>
+            {date.month} 月 {date.day} 日 · 星期{weekdays[date.dayOfWeek - 1]}
+          </Heading>
+          {visible && !visible.error && <Hint>{selectedEntries.length} 项提醒</Hint>}
+        </View>
+        <Button
+          mode="contained-tonal"
+          icon="plus"
+          compact
+          contentStyle={calendar.todayButton}
+          style={calendar.todayChip}
+          accessibilityLabel={`在 ${date.month} 月 ${date.day} 日新建提醒`}
+          onPress={() => router.push({ pathname: '/create', params: { date: selected } })}
+        >
+          新建
+        </Button>
       </View>
 
       {(!visible || opening) && <ActivityIndicator accessibilityLabel="正在读取期次" />}
@@ -296,9 +309,9 @@ export default function CalendarPage() {
         <EmptyState
           artwork="list"
           title="这一天没有提醒"
-          description="点击其他有标记的日期查看排期，或直接新建一条提醒。"
-          actionLabel="新建提醒"
-          onAction={() => router.push('/create')}
+          description="点击其他有标记的日期查看排期，或直接为这一天新建提醒。"
+          actionLabel="为这一天新建提醒"
+          onAction={() => router.push({ pathname: '/create', params: { date: selected } })}
         />
       )}
 
@@ -425,6 +438,10 @@ const calendar = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 8,
+  },
+  selectedTitleGroup: {
+    gap: 2,
+    flexShrink: 1,
   },
   control: { width: 44, height: 44, margin: 0, borderRadius: 12 },
   todayChip: { borderRadius: 12 },

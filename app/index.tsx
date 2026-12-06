@@ -4,23 +4,18 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import {
   AppState,
+  Modal,
   Pressable,
   SectionList,
   StyleSheet,
   useWindowDimensions,
   View,
 } from 'react-native';
-import {
-  ActivityIndicator,
-  Button,
-  Dialog,
-  IconButton,
-  Portal,
-  Text,
-  useTheme,
-} from 'react-native-paper';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { ActivityIndicator, Button, IconButton, Text, useTheme } from 'react-native-paper';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { CapabilitySnapshot } from '../contracts/domain';
+import { resolveWallTime } from '../src/domain/recurrence';
+import { localFields, wallTimeString } from '../src/domain/task-input';
 import {
   errorMessage,
   reminder,
@@ -30,11 +25,13 @@ import {
 } from '../src/features/native';
 import { frequencyLabels } from '../src/features/recurrence-form';
 import {
+  describeRecurrenceShort,
   formatHeroDate,
   formatReminderClock,
-  formatReminderDate,
+  formatReminderDateWithRelative,
   occurrenceStatusText,
 } from '../src/features/task-display';
+import { pickWallDateTime } from '../src/features/wall-time-picker';
 import {
   Banner,
   EmptyState,
@@ -135,8 +132,11 @@ function ReminderCard({
           </Text>
           <View style={home.metaRow}>
             <MaterialCommunityIcons name="calendar-blank-outline" size={14} color={tone.muted} />
-            <Text variant="bodySmall" style={{ color: tone.muted }}>
-              {formatReminderDate(time)} · {frequencyLabels[item.frequency]}
+            <Text variant="bodySmall" style={{ color: tone.muted, flex: 1 }} numberOfLines={1}>
+              {formatReminderDateWithRelative(time)} ·{' '}
+              {item.recurrence
+                ? describeRecurrenceShort(item.recurrence)
+                : frequencyLabels[item.frequency]}
             </Text>
           </View>
           {!!item.note && (
@@ -202,6 +202,7 @@ function permissionWarningText(capabilities: CapabilitySnapshot | null): string 
 
 export default function Home() {
   const { tone } = useTheme<AppTheme>();
+  const insets = useSafeAreaInsets();
   const { width, fontScale } = useWindowDimensions();
   const stackSummary = width < 330 || fontScale >= 1.55;
   const [dashboard, setDashboard] = useState<Dashboard | null>(null);
@@ -581,67 +582,148 @@ export default function Home() {
         </Text>
       </Pressable>
 
-      <Portal>
-        <Dialog visible={snoozeTarget !== null} onDismiss={() => setSnoozeTarget(null)}>
-          <Dialog.Title>稍后提醒</Dialog.Title>
-          <Dialog.Content style={home.snoozeList}>
+      <Modal
+        visible={snoozeTarget !== null}
+        transparent
+        animationType="fade"
+        statusBarTranslucent
+        onRequestClose={() => setSnoozeTarget(null)}
+      >
+        <View style={home.sheetBackdrop}>
+          <Pressable
+            style={home.sheetScrim}
+            accessibilityLabel="关闭稍后提醒"
+            onPress={() => setSnoozeTarget(null)}
+          />
+          <View
+            style={[
+              home.sheetContainer,
+              {
+                backgroundColor: tone.surface,
+                borderColor: tone.divider,
+                paddingBottom: Math.max(24, insets.bottom + 14),
+              },
+            ]}
+          >
+            <View style={[home.sheetHandle, { backgroundColor: tone.outline }]} />
             {snoozeTarget && (
               <>
-                <Text variant="bodyMedium" style={{ color: tone.muted, marginBottom: 4 }}>
-                  {snoozeTarget.title}
-                </Text>
-                <View style={styles.row}>
-                  {[5, 10, 30, 60].map((minutes) => (
-                    <Button
+                <View style={home.sheetHeader}>
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <Text variant="titleLarge" style={{ color: tone.text, fontWeight: '700' }}>
+                      稍后提醒
+                    </Text>
+                    <Text variant="bodyMedium" numberOfLines={1} style={{ color: tone.muted }}>
+                      {snoozeTarget.title}
+                    </Text>
+                  </View>
+                  <IconButton
+                    icon="close"
+                    accessibilityLabel="关闭稍后提醒"
+                    onPress={() => setSnoozeTarget(null)}
+                  />
+                </View>
+
+                <View style={home.snoozeGrid}>
+                  {[
+                    { label: '5 分钟后', minutes: 5 },
+                    { label: '10 分钟后', minutes: 10 },
+                    { label: '30 分钟后', minutes: 30 },
+                    { label: '1 小时后', minutes: 60 },
+                  ].map(({ label, minutes }) => (
+                    <Pressable
                       key={minutes}
-                      mode="outlined"
-                      contentStyle={styles.button}
+                      accessibilityRole="button"
                       onPress={() => void snoozeItem(snoozeTarget, Date.now() + minutes * 60_000)}
+                      style={({ pressed }) => [
+                        home.snoozeOption,
+                        { backgroundColor: tone.elevated, borderColor: tone.divider },
+                        pressed && { opacity: 0.78 },
+                      ]}
                     >
-                      {minutes} 分钟后
-                    </Button>
+                      <MaterialCommunityIcons name="clock-fast" size={18} color={tone.accent} />
+                      <Text variant="titleSmall" style={{ color: tone.text, fontWeight: '600' }}>
+                        {label}
+                      </Text>
+                    </Pressable>
                   ))}
-                  <Button
-                    mode="outlined"
-                    contentStyle={styles.button}
+                  <Pressable
+                    accessibilityRole="button"
                     onPress={() => {
                       const next = new Date();
                       next.setDate(next.getDate() + 1);
                       next.setHours(9, 0, 0, 0);
                       void snoozeItem(snoozeTarget, next.getTime());
                     }}
+                    style={({ pressed }) => [
+                      home.snoozeOption,
+                      { backgroundColor: tone.elevated, borderColor: tone.divider },
+                      pressed && { opacity: 0.78 },
+                    ]}
                   >
-                    明天 09:00
-                  </Button>
+                    <MaterialCommunityIcons
+                      name="weather-sunset-up"
+                      size={18}
+                      color={tone.accent}
+                    />
+                    <Text variant="titleSmall" style={{ color: tone.text, fontWeight: '600' }}>
+                      明天 09:00
+                    </Text>
+                  </Pressable>
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => {
+                      const target = snoozeTarget;
+                      setSnoozeTarget(null);
+                      const initial = localFields(new Date(Date.now() + 60 * 60_000));
+                      pickWallDateTime(
+                        initial,
+                        (fields) => {
+                          try {
+                            const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+                            const untilMs = resolveWallTime(wallTimeString(fields), zone);
+                            if (untilMs <= Date.now()) {
+                              setError('请选择未来的提醒时间。');
+                              return;
+                            }
+                            void snoozeItem(target, untilMs);
+                          } catch (failure) {
+                            setError(errorMessage(failure));
+                          }
+                        },
+                        {
+                          title: '自定义稍后时间',
+                          earliestDate: localFields(new Date()).anchorLocalDate,
+                          initialTab: 'time',
+                        },
+                      );
+                    }}
+                    style={({ pressed }) => [
+                      home.snoozeOption,
+                      { backgroundColor: tone.subtle, borderColor: tone.accent },
+                      pressed && { opacity: 0.78 },
+                    ]}
+                  >
+                    <MaterialCommunityIcons name="calendar-clock" size={18} color={tone.accent} />
+                    <Text
+                      variant="titleSmall"
+                      style={{ color: tone.accentText, fontWeight: '700' }}
+                    >
+                      自定义时间
+                    </Text>
+                  </Pressable>
                 </View>
               </>
             )}
-          </Dialog.Content>
-          <Dialog.Actions>
-            <Button contentStyle={styles.button} onPress={() => setSnoozeTarget(null)}>
-              取消
-            </Button>
-            {snoozeTarget && (
-              <Button
-                contentStyle={styles.button}
-                onPress={() => {
-                  const target = snoozeTarget;
-                  setSnoozeTarget(null);
-                  router.push({ pathname: '/occurrence/[id]', params: { id: target.id } });
-                }}
-              >
-                自定义时间
-              </Button>
-            )}
-          </Dialog.Actions>
-        </Dialog>
-      </Portal>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
 
 const home = StyleSheet.create({
-  header: { gap: 16 },
+  header: { gap: 12 },
   topBar: {
     flexDirection: 'row',
     alignItems: 'flex-start',
@@ -668,8 +750,8 @@ const home = StyleSheet.create({
   summaryCard: {
     borderRadius: 20,
     borderWidth: 1,
-    padding: 16,
-    gap: 8,
+    padding: 14,
+    gap: 6,
   },
   summaryCardHalf: {
     flex: 1,
@@ -688,8 +770,8 @@ const home = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: 24,
   },
-  list: { gap: 0, paddingBottom: 104 },
-  group: { marginTop: 22, marginBottom: 10 },
+  list: { gap: 0, paddingBottom: 120 },
+  group: { marginTop: 16, marginBottom: 10 },
   separator: { height: 12 },
   card: {
     flexDirection: 'row',
@@ -755,10 +837,10 @@ const home = StyleSheet.create({
   fab: {
     position: 'absolute',
     right: 20,
-    bottom: 20,
+    bottom: 14,
     borderRadius: 999,
-    minHeight: 54,
-    paddingHorizontal: 20,
+    minHeight: 50,
+    paddingHorizontal: 18,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
@@ -768,5 +850,46 @@ const home = StyleSheet.create({
     shadowOpacity: 0.18,
     shadowRadius: 10,
   },
-  snoozeList: { gap: 10 },
+  sheetBackdrop: {
+    flex: 1,
+    justifyContent: 'flex-end',
+    backgroundColor: 'rgba(11, 15, 23, 0.52)',
+  },
+  sheetScrim: { flex: 1 },
+  sheetContainer: {
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    borderTopWidth: 1,
+    paddingHorizontal: 20,
+    paddingTop: 10,
+    gap: 14,
+  },
+  sheetHandle: {
+    width: 40,
+    height: 4,
+    borderRadius: 999,
+    alignSelf: 'center',
+    opacity: 0.5,
+  },
+  sheetHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  snoozeGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 10,
+  },
+  snoozeOption: {
+    width: '48.2%',
+    minHeight: 54,
+    borderRadius: 14,
+    borderWidth: 1,
+    paddingHorizontal: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
 });

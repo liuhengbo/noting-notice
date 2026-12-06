@@ -143,6 +143,7 @@ internal data class ReminderItem(
     val skippedAt: Long?,
     val skipReason: String?,
     val lastAttemptAt: Long?,
+    val recurrence: JSONObject = JSONObject("""{"version":2,"frequency":"ONCE","interval":1}"""),
 ) {
     val inHistory: Boolean get() = status in setOf("COMPLETED", "SKIPPED", "MISSED")
 }
@@ -1220,12 +1221,15 @@ internal class ReminderRepository(private val database: ReminderDatabase) {
         })
     }
 
-    private fun Cursor.item() = ReminderItem(
-        getString(0), getString(1), getString(2), getString(3), getString(4), JSONObject(getString(14)).getString("frequency"), getString(5),
-        getString(6), getLong(7), longOrNull(8), getString(9), getInt(10), getLong(11),
-        JSONObject(getString(12)), longOrNull(13), getLong(15), getString(16), getString(17), getInt(18) == 1, getString(19), getString(20),
-        longOrNull(21), getString(22), longOrNull(23),
-    )
+    private fun Cursor.item(): ReminderItem {
+        val recurrence = JSONObject(getString(14))
+        return ReminderItem(
+            getString(0), getString(1), getString(2), getString(3), getString(4), recurrence.getString("frequency"), getString(5),
+            getString(6), getLong(7), longOrNull(8), getString(9), getInt(10), getLong(11),
+            JSONObject(getString(12)), longOrNull(13), getLong(15), getString(16), getString(17), getInt(18) == 1, getString(19), getString(20),
+            longOrNull(21), getString(22), longOrNull(23), recurrence,
+        )
+    }
 
     private fun Cursor.task() = StoredTask(
         getString(0), getLong(1), getString(2), getInt(3) == 1, getString(4), getString(5), getString(6), getString(7),

@@ -1,13 +1,13 @@
 import { z } from 'zod';
 import type { AlertDraft } from './alert-config';
-import type { RecurrenceDraft } from '../features/recurrence-form';
+import type { RecurrenceDraft } from './recurrence-draft';
 
 const preference = z.enum(['inherit', 'enabled', 'disabled']);
 const input = z.string();
 const weekday = z.literal([1, 2, 3, 4, 5, 6, 7]);
 
 const rule = z.object({
-  frequency: z.enum(['ONCE', 'DAILY', 'WEEKLY', 'MONTHLY', 'YEARLY']),
+  frequency: z.enum(['ONCE', 'DAILY', 'WORKDAYS', 'WEEKLY', 'MONTHLY', 'YEARLY']),
   interval: input,
   weekdays: z.array(weekday).max(7),
   monthKind: z.enum(['DAY_OF_MONTH', 'LAST_DAY', 'NTH_WEEKDAY', 'LAST_WEEKDAY']),
@@ -19,6 +19,7 @@ const rule = z.object({
   endKind: z.enum(['NEVER', 'COUNT', 'UNTIL_LOCAL_DATE']),
   count: input,
   until: input,
+  customAnchor: z.boolean().optional(),
 }) satisfies z.ZodType<RecurrenceDraft>;
 
 const alertDraft = z.object({
